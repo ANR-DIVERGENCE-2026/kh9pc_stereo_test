@@ -1,0 +1,57 @@
+# kh9pc_stereo_test
+
+Build DEMs from KH-9 Hexagon panoramic camera images with the [Ames Stereo Pipeline](https://stereopipeline.readthedocs.io/en/latest/examples/historical.html#declassified-satellite-images-kh-9) (ASP). The goal is a robust stereo chain that works on any strip, not only in Iceland.
+
+The repository holds:
+
+- `src/kh9pc_stereo/`: the **toolbox**, functions taking paths and options, with no global configuration. Test campaigns call them instead of reimplementing them.
+- `src/kh9pc_stereo/pipeline/`: the **reference pipeline**, which chains these tools on a strip described by a TOML file.
+- `configs/`: one TOML file per processed strip.
+- `experiments/`: the **test campaigns**, one per folder.
+- `docs/`: reports, methods and literature notes (see `docs/README.md`).
+
+## Installation
+
+### Python environment
+
+```bash
+git clone https://github.com/ANR-DIVERGENCE-2026/kh9pc_stereo_test.git
+cd kh9pc_stereo_test
+mamba env create -f environment.yml    # or conda / micromamba
+mamba activate kh9pc_stereo
+```
+
+`environment.yml` installs the dependencies from conda-forge, including GDAL and its command-line tools, then the package itself in editable mode. In an existing environment that already has these dependencies, `pip install -e .` is enough.
+
+### Ames Stereo Pipeline
+
+ASP is not a Python dependency. Download a release or a daily build from the [StereoPipeline releases](https://github.com/NeoGeographyToolkit/StereoPipeline/releases), extract it, and set `asp_bin_dir` in the configuration to its `bin/` directory. Without `asp_bin_dir`, the ASP tools found on the `PATH` are used.
+
+Prefer `asp_bin_dir` to putting ASP on the `PATH`: ASP ships its own Python and GDAL, which would then shadow those of the environment.
+
+The current recipe needs ASP 3.8 (development build of 2 December 2026 or later): ASP 3.7.0 leaves the OpticalBar `velocity` and `motion_compensation_factor` frozen at zero (see `docs/reports/2026-12-02_bundle_adjust_settings.md`).
+
+## Reference pipeline
+
+```bash
+kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
+kh9pc-stereo configs/iceland_D3C1216-200533.toml 0 1 2    # init, camera-init, gcp
+kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --overwrite
+```
+
+| Step | Content |
+|---|---|
+| 0 `init` | forward/aft pairs (overlap > 40 %), reference DEM cropped, blurred ("seed") and masked; downsampled images |
+| 1 `camera-init` | initial OpticalBar cameras from the image corners (`cam_gen`), mapprojection |
+| 2 `gcp` | ESRI orthoimage, local contrast equalization, `gcp_gen` with OBALoG and SIFT merged |
+| 3 `bundle-adjust` | joint adjustment of the whole strip; summary per image and quick measure per pair |
+| 4 `stereo-dem` | stereo and DEM per pair, mosaic, statistics on stable terrain |
+| 5 `refine` | optional: `dem2gcp`, joint adjustment with the dense GCPs, then stereo and mosaic again |
+
+Existing outputs are skipped unless `--overwrite` is given. Each output is written to a temporary file, renamed only on success.
+
+Every command run (ASP and GDAL) is logged. It is also appended, with its start time, to `commands.sh` in the output directory: one section per run, starting with the `kh9pc-stereo` command and the ASP version used. The commands there show the temporary (`.tmp-…`) names of the outputs, which are renamed afterwards. Processing done in Python (DEM cropping and blurring, masking, contrast equalization, figures) does not appear there.
+
+## Test campaigns
+
+See `experiments/README.md`.

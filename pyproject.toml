@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kh9pc-stereo"
+version = "0.1.0"
+description = "Toolbox and reference pipeline to build DEMs from KH-9 panoramic camera images with the Ames Stereo Pipeline"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "click",
+    "contextily",
+    "geopandas>=1.0",
+    "geoutils",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pydantic>=2",
+    "pyproj",
+    "rasterio",
+    "scipy",
+    "shapely",
+    "xdem",
+]
+
+[project.scripts]
+kh9pc-stereo = "kh9pc_stereo.pipeline.cli:main"

@@ -1,0 +1,184 @@
+"""Configuration of the reference pipeline, read from a TOML file.
+
+The defaults of the tool options are the current recipe (see docs/methods/generic_chain.md);
+a configuration file only needs the inputs and what it changes.
+"""
+
+import tomllib
+from functools import cached_property
+from pathlib import Path
+
+import geopandas as gpd
+from pydantic import BaseModel, ConfigDict, DirectoryPath, FilePath, field_validator
+from pyproj import CRS
+from shapely.geometry.base import BaseGeometry
+
+from kh9pc_stereo.pipeline.layout import OUTPUTS, Step
+from kh9pc_stereo.scenes import find_stereo_pairs, read_footprints, strip_letter
+
+
+class _Section(BaseModel):
+    """Base of the configuration models, which reject unknown keys to catch typos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GcpSettings(_Section):
+    """GCPs from matching each mapprojected image to an orthoimage with gcp_gen."""
+
+    # Around the initial footprints, above the error of the initial cameras (m)
+    ortho_margin: float = 12000
+    # Ground sigma of the GCPs in bundle_adjust (m)
+    sigma: float = 30
+    gcp_gen_options: list[str] = ["--individually-normalize"]
+    # One gcp_gen run per detector, whose GCPs are merged
+    detectors: dict[str, list[str]] = {
+        "obalog": ["--ip-per-tile", "2000", "--ip-per-image", "0"],
+        "sift": ["--ip-detect-method", "1", "--ip-per-tile", "1000", "--ip-per-image", "0"],
+    }
+
+
+class BundleAdjustSettings(_Section):
+    """Joint adjustment of all the cameras of the strip."""
+
+    # Image pairs overlapping by more than this percentage are matched
+    match_min_overlap: float = 20
+    options: list[str] = [
+        "--solve-intrinsics",
+        "--intrinsics-to-float", "other_intrinsics",
+        "--intrinsics-to-share", "none",
+        "--heights-from-dem-uncertainty", "150",
+        "--ip-per-image", "100000",
+        "--ip-inlier-factor", "1000",
+        "--remove-outliers-params", "75 3 1000 1000",
+        "--num-iterations", "250",
+        "--gcp-robust-threshold", "3",
+    ]
+
+
+class StereoSettings(_Section):
+    """Stereo on each pair and DEM gridding."""
+
+    parallel_stereo_options: list[str] = [
+        "--alignment-method", "none",
+        "--stereo-algorithm", "asp_mgm",
+        "--subpixel-mode", "9",
+        # The dense matches are what the refine step turns into GCPs
+        "--num-matches-from-disparity", "40000",
+        "--edge-buffer-size", "0",
+    ]
+    point2dem_options: list[str] = ["--errorimage"]
+
+
+class RefineSettings(_Section):
+    """Camera refinement with dense GCPs from the distortion of each pair DEM against the reference DEM."""
+
+    correlator_options: list[str] = [
+        "--alignment-method", "none",
+        "--stereo-algorithm", "asp_mgm",
+        "--subpixel-mode", "9",
+        "--ip-per-tile", "500",
+    ]
+    dem2gcp_options: list[str] = ["--max-pairwise-matches", "50000", "--max-num-gcp", "20000"]
+    # Ground sigma of the dense GCPs (m)
+    gcp_sigma: float = 50
+    bundle_adjust_options: list[str] = [
+        "--solve-intrinsics",
+        "--intrinsics-to-float", "all",
+        "--intrinsics-to-share", "none",
+        "--max-pairwise-matches", "10000",
+        "--heights-from-dem-uncertainty", "150",
+        "--remove-outliers-params", "75 3 100 100",
+        "--num-iterations", "100",
+    ]
+
+
+class PipelineConfig(_Section):
+    """Inputs, settings and output directory of one run of the pipeline."""
+
+    output_dir: Path
+    images_dir: DirectoryPath
+    scenes_metadata_file: FilePath
+    entity_ids: list[str]
+    ref_dem_file: FilePath
+    unstable_mask_file: FilePath
+    # Directory of the ASP binaries; those on the PATH if not given
+    asp_bin_dir: DirectoryPath | None = None
+
+    sub_res: int = 16
+    # Forward/aft pairs overlapping by more than this percentage of the forward image are processed in stereo
+    pair_min_overlap: float = 40
+    # Margin of the reference DEMs around the footprints (m)
+    ref_margin: float = 5000
+    # Blur of the seed DEM (pixels)
+    seed_sigma: float = 10
+    # Resolution of the reference and output DEMs, in multiples of the image ground sample distance
+    dem_res_factor: int = 4
+
+    gcp: GcpSettings = GcpSettings()
+    bundle_adjust: BundleAdjustSettings = BundleAdjustSettings()
+    stereo: StereoSettings = StereoSettings()
+    refine: RefineSettings = RefineSettings()
+
+    overwrite: bool = False
+
+    @classmethod
+    def from_toml(cls, config_file: str | Path) -> "PipelineConfig":
+        """Read a configuration from a TOML file."""
+        with open(config_file, "rb") as file:
+            return cls.model_validate(tomllib.load(file))
+
+    @field_validator("entity_ids")
+    @classmethod
+    def _forward_first(cls, entity_ids: list[str]) -> list[str]:
+        """Sort the forward images first."""
+        # ASP names the match file of an image pair after the order of the images it was given
+        return sorted(entity_ids, key=lambda e: (strip_letter(e) != "F", e))
+
+    @property
+    def gsd(self) -> float:
+        """Ground sample distance of the downsampled images (m)."""
+        # About 0.75 m at full resolution, per the ASP KH-9 example
+        return 0.75 * self.sub_res
+
+    @property
+    def dem_res(self) -> float:
+        """Resolution of the reference and output DEMs (m)."""
+        return self.dem_res_factor * self.gsd
+
+    @cached_property
+    def footprints(self) -> gpd.GeoDataFrame:
+        """Footprints of the images, indexed by entity id."""
+        return read_footprints(self.scenes_metadata_file, self.entity_ids)
+
+    @cached_property
+    def crs(self) -> CRS:
+        """Projection of all the outputs: the UTM zone of the footprints."""
+        return self.footprints.estimate_utm_crs()
+
+    @cached_property
+    def pairs(self) -> gpd.GeoDataFrame:
+        """Stereo pairs, indexed by pair id, with their forward and aft entity ids."""
+        return find_stereo_pairs(self.footprints, self.pair_min_overlap)
+
+    @cached_property
+    def pair_images(self) -> dict[str, tuple[str, str]]:
+        """The (forward, aft) entity ids of each stereo pair, by pair id."""
+        return dict(zip(self.pairs.index, zip(self.pairs["forward"], self.pairs["aft"])))
+
+    @cached_property
+    def stereo_area(self) -> BaseGeometry:
+        """Area seen by both forward and aft images, in `crs`."""
+        footprints = self.footprints.to_crs(self.crs)
+        letters = footprints.index.map(strip_letter)
+        return footprints[letters == "F"].union_all().intersection(footprints[letters == "A"].union_all())
+
+    def path(self, step: Step, name: str, **wildcards: str) -> Path:
+        """Resolve one output path of a step.
+
+        :param step: step producing the output
+        :param name: name of the output in `OUTPUTS`
+        :param wildcards: values of the wildcards of the template, such as `entity_id` or `pair_id`
+        :return: the resolved path
+        """
+        return self.output_dir / OUTPUTS[step][name].format(**wildcards)

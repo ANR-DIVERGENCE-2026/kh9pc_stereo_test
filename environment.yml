@@ -1,0 +1,23 @@
+name: kh9pc_stereo
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  # Also provides the gdal_translate, gdalwarp and gdaldem command-line tools
+  - gdal
+  - click
+  - contextily
+  - geopandas>=1.0
+  - geoutils
+  - matplotlib
+  - numpy
+  - pandas
+  - pip
+  - pydantic>=2
+  - pyproj
+  - rasterio
+  - scipy
+  - shapely
+  - xdem
+  - pip:
+      - -e .

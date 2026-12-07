@@ -1,0 +1,19 @@
+# Iceland strip D3C1216-200533, frames 014 to 016, at 1/16 resolution.
+# The tool options keep the defaults of kh9pc_stereo.pipeline.config, the current recipe.
+
+output_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub16"
+# ASP 3.8 build of 2 December 2026: the recipe fails with 3.7.0
+asp_bin_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/stereo_test/tools/asp38/bin"
+
+images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preprocessed/final"
+scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"
+ref_dem_file = "/mnt/summer/USERS/DEHECQA/KH9_MC_global/data/aux/GLODEM/dem_GLODEM_Iceland_30m_epsg3413.tif"
+unstable_mask_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/unstable_mask.tif"
+entity_ids = [
+    "D3C1216-200533A014",
+    "D3C1216-200533A015",
+    "D3C1216-200533A016",
+    "D3C1216-200533F014",
+    "D3C1216-200533F015",
+    "D3C1216-200533F016",
+]

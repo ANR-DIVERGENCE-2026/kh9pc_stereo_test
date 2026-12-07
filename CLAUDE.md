@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A toolbox and a reference pipeline to build DEMs from declassified KH-9 panoramic camera (PC) images with the Ames Stereo Pipeline (ASP), plus the test campaigns that call them. The goal is a stereo chain that works on any strip, not only on the Iceland test strip. It succeeds the `~/github/lab` workspace, whose docs were copied into `docs/`.
+
+Reference documentation (KH-9 section): https://stereopipeline.readthedocs.io/en/latest/examples/historical.html#declassified-satellite-images-kh-9
+
+Everything in this repository is in English: code, comments, docs, READMEs, reports. (The reports of the older campaigns on `/mnt/summer` are in French; they are only referenced.)
+
+No unit tests in this repository (the user's choice): the code is checked by running the pipeline and the campaigns.
+
+## Running
+
+The README documents a clean install (`environment.yml`, environment `kh9pc_stereo`). The user works in the existing `aspy` micromamba environment instead, with the package installed there by `pip install -e .`. The default `python` on PATH is the one bundled with ASP and lacks the dependencies.
+
+```bash
+micromamba run -n aspy kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
+micromamba run -n aspy kh9pc-stereo configs/iceland_D3C1216-200533.toml 3 4 --overwrite
+```
+
+Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `refine`, always run in that order. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
+
+## Architecture
+
+Two layers:
+
+- **Toolbox** (`src/kh9pc_stereo/*.py`): functions taking explicit input and output paths, `options` (extra command-line options) and `bin_dir` (ASP binaries). No configuration object, no output registry. ASP output readers (`bundle.py`) and accuracy measures (`evaluation.py`) live here so that campaigns never rewrite them.
+- **Pipeline** (`src/kh9pc_stereo/pipeline/`): `PipelineConfig` (pydantic, from TOML, unknown keys rejected), `OUTPUTS` in `layout.py`, the registry of all output paths as templates relative to `output_dir`, and one module per step in `steps/`, each with `run(config)`. Steps never build paths by hand: `config.path(step, name, **wildcards)`, and a missing wildcard raises `KeyError`.
+
+Conventions:
+
+- Each output is guarded by `skip_existing` and written through `atomic_output`, which yields a temporary sibling renamed only on success (written out at each output: the user found a generic `build(output, lambda)` helper harder to read). ASP tools that write many files under one prefix (`bundle_adjust`, `parallel_stereo`, `point2dem`, `gcp_gen`) get a whole directory as their unit, with prefix `<dir>/run`.
+- Every external command (ASP and GDAL) goes through `shell.run_command`, which logs it before running it; `asp.run` adds the ASP version. The CLI calls `shell.log_commands_to(output_dir / "commands.sh")` so that each run appends its commands there as a readable shell script; campaigns should do the same. ASP wrappers call `asp.remove_logs` after the tool.
+- The defaults of the ASP options in `pipeline/config.py` are the current recipe; a TOML file holds only the inputs and what it changes. Nothing region-specific belongs in the code: outputs are in the UTM zone of the footprints.
+
+## Invariants
+
+- `entity_ids` are sorted forward first: ASP names the match file of an image pair after the order of the images, and the layout expects `<forward>__<aft>`.
+- The strip letter (`F` forward, `A` aft) is `entity_id[-4]`. A pair id is the forward id followed by the aft id without their common mission prefix, e.g. `D3C1216-200533F014_A015`.
+- Stereo pairs are forward/aft with more than `pair_min_overlap` (40 %) overlap of the forward footprint; the bundle adjustment matches every image pair over `match_min_overlap` (20 %).
+- `seed_ref_dem` (blurred, sea at 0, nodata -9999) is used by `cam_gen` and every mapprojection, so that orthoimages of successive steps compare only the cameras. `ref_dem` constrains the heights of the step 3 adjustment; `masked_ref_dem` (unstable terrain set to nodata) is what DEMs are compared with and what constrains the refine adjustment.
+- `bundle_adjust` runs with `--inline-adjustments`, so adjusted cameras are named `run-<input camera stem>.tsai` (`run-run-...` after refine).
+- `gcp_gen` reads the camera and DEM of the mapprojected image from its tags, which `equalize_local_contrast` keeps.
+- `dem2gcp` correlates hillshades without georeferencing, so the reference DEM is warped onto the DEM grid first, and unstable terrain is masked only after the correlation.
+- Images are downsampled by `sub_res` (default 16); ground sample distance 0.75 m × `sub_res`, DEMs at `dem_res_factor` (4) times that.
+
+## Status
+
+The recipe (ASP 3.8, GCPs from an ESRI ortho, joint adjustment of the strip with `other_intrinsics` and `--gcp-robust-threshold 3`) comes from the `step3_test` campaign of `lab` (setting C). It still fails on some repetitions; the open work is in `docs/methods/generic_chain.md` §5 and §6. Whether `refine` is still needed is not settled.
+
+## Documentation
+
+`docs/README.md` indexes the reports, methods and literature notes and summarizes the current state. Reports go in `docs/reports/YYYY-MM-DD_topic.md`, methods in `docs/methods/`, literature notes in `docs/literature/`. Campaigns go in `experiments/` (see its README).
