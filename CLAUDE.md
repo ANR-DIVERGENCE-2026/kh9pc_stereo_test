@@ -14,11 +14,11 @@ No unit tests in this repository (the user's choice): the code is checked by run
 
 ## Running
 
-The README documents a clean install (`environment.yml`, environment `kh9pc_stereo`). The user works in the existing `aspy` micromamba environment instead, with the package installed there by `pip install -e .`. The default `python` on PATH is the one bundled with ASP and lacks the dependencies.
+The README documents the install (`environment.yml`, micromamba environment `kh9pc_stereo`, package installed by `pip install -e .`); the user works in that environment. The default `python` on PATH is the one bundled with ASP and lacks the dependencies.
 
 ```bash
-micromamba run -n aspy kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
-micromamba run -n aspy kh9pc-stereo configs/iceland_D3C1216-200533.toml 3 4 --overwrite
+micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
+micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml 3 4 --overwrite
 ```
 
 Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `refine`, always run in that order. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
@@ -49,7 +49,7 @@ Conventions:
 
 ## Status
 
-The recipe (ASP 3.8, GCPs from an ESRI ortho, joint adjustment of the strip with `other_intrinsics` and `--gcp-robust-threshold 3`) comes from the `step3_test` campaign of `lab` (setting C). It still fails on some repetitions; the open work is in `docs/methods/generic_chain.md` §5 and §6. Whether `refine` is still needed is not settled.
+The recipe (ASP 3.8, GCPs from an ESRI ortho, joint adjustment of the strip with `other_intrinsics` and `--gcp-robust-threshold 3`) comes from the `step3_test` campaign of `lab` (setting C). With frozen matches it passed every perturbed run of the `ba_test` campaign, and `refine` still improves the mosaic (6.4 to 4.3 m NMAD); robustness to the random match draw is the open question (`docs/reports/2026-12-09_step3_robustness.md` §6).
 
 ## Documentation
 

@@ -15,6 +15,7 @@ from shapely.geometry.base import BaseGeometry
 from kh9pc_stereo.bundle import bundle_adjust, link_matches, read_camera_offsets, read_pointmap, read_residual_stats
 from kh9pc_stereo.camera import scan_parameters
 from kh9pc_stereo.raster import read_on_grid
+from kh9pc_stereo.scenes import strip_letter
 
 
 def nmad(values: np.ndarray) -> float:
@@ -108,6 +109,32 @@ def camera_summary(ba_prefix: str | Path, cameras: Mapping[str, str | Path]) -> 
         [scan_parameters(camera) for camera in cameras.values()], index=list(cameras), columns=["velocity", "mcf"]
     )
     return residuals.join(offsets).join(scan)
+
+
+def check_cameras(
+    summary: pd.DataFrame,
+    velocity_range: tuple[float, float],
+    mcf_range: tuple[float, float],
+    max_median_px: float = 1,
+    max_velocity_spread: float = 0.2,
+) -> pd.Series:
+    """Check a bundle adjustment without reference data, to catch the images that ran away.
+
+    :param summary: output of `camera_summary`, indexed by entity id
+    :param velocity_range: plausible velocity norm (m/s)
+    :param mcf_range: plausible absolute motion compensation factor; it is negative for forward images
+    :param max_median_px: largest acceptable median reprojection error (px)
+    :param max_velocity_spread: largest relative departure of a velocity from the median of all images
+    :return: per image, the names of the failed checks separated by spaces, empty if none failed
+    """
+    sign = np.where(summary.index.map(strip_letter) == "F", -1, 1)
+    spread = (summary["velocity"] / summary["velocity"].median() - 1).abs()
+    failed = pd.DataFrame({
+        "residual": summary["median_px"] > max_median_px,
+        "velocity": ~summary["velocity"].between(*velocity_range) | (spread > max_velocity_spread),
+        "mcf": ~(sign * summary["mcf"]).between(*mcf_range),
+    })
+    return failed.apply(lambda row: " ".join(row.index[row]), axis=1)
 
 
 def dem_report(

@@ -18,6 +18,8 @@ dependencies:
   - rasterio
   - scipy
   - shapely
+  # Markdown tables of the campaign reports (pandas to_markdown)
+  - tabulate
   - xdem
   - pip:
       - -e .

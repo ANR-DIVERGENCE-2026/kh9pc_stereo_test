@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from kh9pc_stereo.asp import remove_logs, run
+from kh9pc_stereo.evaluation import sample_dem
 
 # Columns of an ASP GCP file: id, lat, lon, height, their three sigmas, then for each image
 # its path, pixel x, pixel y and their two sigmas
@@ -33,6 +34,20 @@ def merge_gcp_files(
     """
     rows = [row for gcp_file in gcp_files for row in read_gcp(gcp_file)]
     write_gcp(output_file, [[str(first_id + i), *row[1:4], *[str(sigma)] * 3, *row[7:]] for i, row in enumerate(rows)])
+
+
+def remove_unstable_gcps(gcp_file: str | Path, unstable_mask_file: str | Path, output_file: str | Path) -> None:
+    """Copy a GCP file without the GCPs on unstable terrain or at height 0, the sea of the reference DEM.
+
+    :param gcp_file: path to the input GCP file
+    :param unstable_mask_file: path to the raster that is non-zero on unstable terrain
+    :param output_file: path to the output GCP file
+    """
+    rows = read_gcp(gcp_file)
+    lat, lon, height = np.array([row[1:4] for row in rows], dtype=float).reshape(-1, 3).T
+    # Outside the mask, terrain counts as stable
+    unstable = sample_dem(unstable_mask_file, lon, lat).filled(0) != 0
+    write_gcp(output_file, [row for row, drop in zip(rows, unstable | (height == 0)) if not drop])
 
 
 def covered_tenths(rows: Sequence[Sequence[str]], width: int, min_points: int = 20) -> int:
