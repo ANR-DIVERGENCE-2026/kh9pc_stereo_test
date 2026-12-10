@@ -9,6 +9,8 @@ images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preproc
 scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"
 ref_dem_file = "/mnt/summer/USERS/DEHECQA/KH9_MC_global/data/aux/GLODEM/dem_GLODEM_Iceland_30m_epsg3413.tif"
 unstable_mask_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/unstable_mask.tif"
+# ESRI World Imagery at the ground sample distance of the images, from kh9pc-esri-ortho
+ortho_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/esri_ortho_12m.tif"
 entity_ids = [
     "D3C1216-200533A014",
     "D3C1216-200533A015",

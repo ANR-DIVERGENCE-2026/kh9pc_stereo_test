@@ -9,6 +9,7 @@ import click
 
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.pipeline.steps import bundle_adjust, camera_init, gcp, init, refine, stereo_dem
+from kh9pc_stereo.reference import download_esri_ortho
 from kh9pc_stereo.shell import log_commands_to
 
 STEPS = [init, camera_init, gcp, bundle_adjust, stereo_dem, refine]
@@ -37,6 +38,20 @@ def main(config_file: Path, steps: tuple[int, ...], overwrite: bool) -> None:
 
     for step in steps:
         STEPS[step].run(config)
+
+
+@click.command()
+@click.argument("config_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--res", type=float, help="Pixel size (m); the ground sample distance of the images by default.")
+def esri_ortho(config_file: Path, res: float | None) -> None:
+    """Download the ESRI World Imagery orthoimage that CONFIG_FILE names as ortho_file.
+
+    It covers the footprints of the images plus the gcp.ortho_margin, in their UTM zone.
+    """
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    config = PipelineConfig.from_toml(config_file)
+    config.ortho_file.parent.mkdir(parents=True, exist_ok=True)
+    download_esri_ortho(config.ortho_file, config.ortho_bounds, config.crs.to_string(), res or config.gsd)
 
 
 if __name__ == "__main__":

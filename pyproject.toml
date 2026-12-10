@@ -28,3 +28,4 @@ dependencies = [
 
 [project.scripts]
 kh9pc-stereo = "kh9pc_stereo.pipeline.cli:main"
+kh9pc-esri-ortho = "kh9pc_stereo.pipeline.cli:esri_ortho"

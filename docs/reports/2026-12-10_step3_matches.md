@@ -96,5 +96,5 @@ All the failures here are gross (`masked_heights`), which the check already caug
 
 ## 6. Next steps
 
-- **Sub8**: the full chain with this recipe at 1/8 resolution is running (`configs/iceland_D3C1216-200533_sub8.toml`). Its first attempt failed in `gcp_gen`: the homography inlier threshold of ASP is 200 px whatever the resolution, while it must absorb the error of the initial cameras, a ground distance. It is now set on the ground (`GcpSettings.inlier_threshold_m`, 2400 m, i.e. 200 px at sub16, 400 px at sub8).
+- **Sub8**: the full chain with this recipe at 1/8 resolution is running (`configs/iceland_D3C1216-200533_sub8.toml`). Its first attempt failed in `gcp_gen`: the homography inlier threshold of ASP is 200 px whatever the resolution, while it must absorb the error of the initial cameras, a ground distance. It is now set on the ground (`GcpSettings.inlier_threshold_m`, 2400 m, i.e. 200 px at sub16, 400 px at sub8). The second attempt showed that SIFT itself degrades at sub8: its share of homography inliers falls from 12–16 % at sub16 to under 2 % (RANSAC fails on F015), while obalog keeps 34–36 % (44–48 % at sub16) and gives about twice the sub16 GCPs on its own. The sub8 configuration uses obalog only.
 - **Other strips**, starting with the Alps strip under preparation.

@@ -5,6 +5,7 @@ Created on 9 December 2026. Iceland strip `D3C1216-200533`, images 014 to 016 (6
 Outputs: `/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/step3_matches/`.
 
 Results: [docs/reports/2026-12-10_step3_matches.md](../../docs/reports/2026-12-10_step3_matches.md). The filter has been in step 3 of the pipeline since; `run.py` now reads the matching options from `BundleAdjustSettings.match_options`, with the same values.
+The pipeline outputs this campaign read (steps 3 and 4, before the filter) were moved on 10 December to `kh9pc_stereo/sub16/archive_pre_filter/` when the pipeline was rerun with the filter: rerunning `run` now would measure on other dense matches.
 
 ## Questions
 

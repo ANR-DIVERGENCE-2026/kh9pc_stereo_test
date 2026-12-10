@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import rasterio
 
@@ -10,16 +9,15 @@ from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import covered_tenths, gcp_gen, merge_gcp_files, read_gcp
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.raster import equalize_local_contrast
-from kh9pc_stereo.reference import download_esri_ortho
 
 # gcp_gen numbers the GCPs of each file from 0, so each image gets its own range of ids
 IDS_PER_IMAGE = 100000
 
 
 def run(config: PipelineConfig) -> None:
-    """Generate GCPs for each image by matching it, mapprojected with its initial camera, to an orthoimage.
+    """Generate GCPs for each image by matching it, mapprojected with its initial camera, to the orthoimage.
 
-    Both the orthoimage and the mapprojected image are equalized to the same local contrast first.
+    The orthoimage, cropped around each image, and the mapprojected image are equalized to the same local contrast.
 
     :param config: pipeline configuration
     """
@@ -28,17 +26,10 @@ def run(config: PipelineConfig) -> None:
         *settings.gcp_gen_options, "--inlier-threshold", str(round(settings.inlier_threshold_m / config.gsd))
     ]
     ref_dem = config.path("init", "ref_dem")
-    ortho = config.path("gcp", "ortho")
+    ortho = config.path("init", "ortho")
     summary = config.path("gcp", "summary")
     initial_maps = {e: config.path("camera-init", "map_image", entity_id=e) for e in config.entity_ids}
     bounds = {e: _expanded_bounds(map_image, settings.ortho_margin) for e, map_image in initial_maps.items()}
-
-    if not skip_existing(ortho, overwrite):
-        left, bottom, right, top = np.array(list(bounds.values())).T
-        with atomic_output(ortho) as tmp:
-            download_esri_ortho(
-                tmp, (left.min(), bottom.min(), right.max(), top.max()), config.crs.to_string(), config.gsd
-            )
 
     for i, entity_id in enumerate(config.entity_ids):
         image = config.path("init", "image", entity_id=entity_id)

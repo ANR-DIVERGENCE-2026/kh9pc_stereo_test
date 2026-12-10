@@ -35,6 +35,7 @@ Conventions:
 - Each output is guarded by `skip_existing` and written through `atomic_output`, which yields a temporary sibling renamed only on success (written out at each output: the user found a generic `build(output, lambda)` helper harder to read). ASP tools that write many files under one prefix (`bundle_adjust`, `parallel_stereo`, `point2dem`, `gcp_gen`) get a whole directory as their unit, with prefix `<dir>/run`.
 - Every external command (ASP and GDAL) goes through `shell.run_command`, which logs it before running it; `asp.run` adds the ASP version. The CLI calls `shell.log_commands_to(output_dir / "commands.sh")` so that each run appends its commands there as a readable shell script; campaigns should do the same. ASP wrappers call `asp.remove_logs` after the tool.
 - The defaults of the ASP options in `pipeline/config.py` are the current recipe; a TOML file holds only the inputs and what it changes. Nothing region-specific belongs in the code: outputs are in the UTM zone of the footprints.
+- The pipeline downloads nothing: the orthoimage for the GCPs is an input (`ortho_file`), which step 0 resamples to the images over the footprints plus `gcp.ortho_margin`. `kh9pc-esri-ortho` downloads ESRI World Imagery for a configuration, outside the pipeline.
 
 ## Invariants
 

@@ -1,19 +1,24 @@
-"""Step 0: stereo pairs, reference DEMs and downsampled images."""
+"""Step 0: stereo pairs, reference DEMs, orthoimage and downsampled images."""
 
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import rasterio
 from matplotlib.figure import Figure
+from rasterio.warp import transform_bounds
+from shapely.geometry import box
 
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import plot_dem_on_ax, save_figure
-from kh9pc_stereo.raster import downsample, mask_where
+from kh9pc_stereo.raster import downsample, mask_where, warp_to_bounds
 from kh9pc_stereo.reference import crop_dem_to_geometries, make_seed_dem
 
 
 def run(config: PipelineConfig) -> None:
-    """Select the stereo pairs, prepare the reference DEMs and downsample the images.
+    """Select the stereo pairs, prepare the reference DEMs and the orthoimage, and downsample the images.
+
+    The orthoimage is resampled to the UTM zone of the footprints and the ground sample distance of the images.
 
     :param config: pipeline configuration
     """
@@ -23,6 +28,7 @@ def run(config: PipelineConfig) -> None:
     seed_dem = config.path("init", "seed_ref_dem")
     masked_dem = config.path("init", "masked_ref_dem")
     ref_dem_plot = config.path("init", "ref_dem_plot")
+    ortho = config.path("init", "ortho")
 
     if not skip_existing(pairs_file, overwrite):
         with atomic_output(pairs_file) as tmp:
@@ -47,11 +53,26 @@ def run(config: PipelineConfig) -> None:
         with atomic_output(ref_dem_plot) as tmp:
             save_figure(_ref_dems_figure(ref_dem, seed_dem, masked_dem), tmp)
 
+    if not skip_existing(ortho, overwrite):
+        _check_ortho_coverage(config)
+        with atomic_output(ortho) as tmp:
+            warp_to_bounds(config.ortho_file, tmp, config.crs.to_string(), config.ortho_bounds, config.gsd)
+
     for entity_id in config.entity_ids:
         image = config.path("init", "image", entity_id=entity_id)
         if not skip_existing(image, overwrite):
             with atomic_output(image) as tmp:
                 downsample(config.images_dir / f"{entity_id}.tif", tmp, config.sub_res)
+
+
+def _check_ortho_coverage(config: PipelineConfig) -> None:
+    """Raise a ValueError naming the images whose footprint the extent of the orthoimage does not cover."""
+    with rasterio.open(config.ortho_file) as src:
+        extent = box(*transform_bounds(src.crs, config.crs, *src.bounds))
+    footprints = config.footprints.to_crs(config.crs)
+    outside = footprints.index[~footprints.within(extent)]
+    if len(outside):
+        raise ValueError(f"{config.ortho_file} does not cover the footprints of {', '.join(outside)}")
 
 
 def _ref_dems_figure(ref_dem: Path, seed_dem: Path, masked_dem: Path) -> Figure:

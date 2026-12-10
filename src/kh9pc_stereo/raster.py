@@ -18,6 +18,26 @@ def downsample(image_file: str | Path, output_file: str | Path, factor: int) -> 
     run_command(["gdal_translate", "-outsize", size, size, "-r", "average", image_file, output_file])
 
 
+def warp_to_bounds(
+    raster_file: str | Path, output_file: str | Path, crs: str, bounds: tuple[float, float, float, float], res: float
+) -> None:
+    """Resample a raster, averaging its pixels, onto a grid of `res` aligned on its multiples over `bounds` in `crs`."""
+    run_command(
+        [
+            "gdalwarp",
+            "-t_srs", crs,
+            "-te", *bounds,
+            "-tr", res, res,
+            "-tap",
+            "-r", "average",
+            "-co", "TILED=YES",
+            "-co", "COMPRESS=DEFLATE",
+            raster_file,
+            output_file,
+        ]
+    )
+
+
 def warp_to_grid(raster_file: str | Path, grid_file: str | Path, output_file: str | Path) -> None:
     """Resample a raster, with cubic interpolation, onto the grid (projection, extent and size) of another one."""
     with rasterio.open(grid_file) as grid:

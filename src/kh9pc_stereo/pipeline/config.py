@@ -26,7 +26,7 @@ class _Section(BaseModel):
 class GcpSettings(_Section):
     """GCPs from matching each mapprojected image to an orthoimage with gcp_gen."""
 
-    # Around the initial footprints, above the error of the initial cameras (m)
+    # Around the footprints, above the error of the initial cameras (m)
     ortho_margin: float = 12000
     # Ground sigma of the GCPs in bundle_adjust (m)
     sigma: float = 30
@@ -105,6 +105,9 @@ class PipelineConfig(_Section):
     entity_ids: list[str]
     ref_dem_file: FilePath
     unstable_mask_file: FilePath
+    # Recent orthoimage for the GCPs, in any CRS, of which the first band is used. Not checked on reading, so that
+    # kh9pc-esri-ortho can create it from this configuration; step 0 checks that it covers the footprints
+    ortho_file: Path
     # Directory of the ASP binaries; those on the PATH if not given
     asp_bin_dir: DirectoryPath | None = None
 
@@ -158,6 +161,11 @@ class PipelineConfig(_Section):
     def crs(self) -> CRS:
         """Projection of all the outputs: the UTM zone of the footprints."""
         return self.footprints.estimate_utm_crs()
+
+    @cached_property
+    def ortho_bounds(self) -> tuple[float, float, float, float]:
+        """Extent of the orthoimage, in `crs`: the footprints plus the GCP ortho margin."""
+        return tuple(self.footprints.to_crs(self.crs).buffer(self.gcp.ortho_margin).total_bounds)
 
     @cached_property
     def pairs(self) -> gpd.GeoDataFrame:

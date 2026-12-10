@@ -27,6 +27,7 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "seed_ref_dem": "00_init/seed_ref_dem.tif",
         "masked_ref_dem": "00_init/masked_ref_dem.tif",
         "ref_dem_plot": "00_init/plots/ref_dems.png",
+        "ortho": "00_init/ortho.tif",
         "image": "00_init/images/{entity_id}.tif",
     },
     "camera-init": {
@@ -36,7 +37,6 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "strip_plot": "01_camera_init/plots/{strip}_strip.png",
     },
     "gcp": {
-        "ortho": "02_gcp/ortho.tif",
         "ortho_crop": "02_gcp/inputs/{entity_id}_ortho.tif",
         "map_image": "02_gcp/inputs/{entity_id}.map.tif",
         "detection": "02_gcp/{detector}/{entity_id}/run.gcp",

@@ -41,12 +41,19 @@ kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --overwrite
 
 | Step | Content |
 |---|---|
-| 0 `init` | forward/aft pairs (overlap > 40 %), reference DEM cropped, blurred ("seed") and masked; downsampled images |
+| 0 `init` | forward/aft pairs (overlap > 40 %), reference DEM cropped, blurred ("seed") and masked; orthoimage resampled to the images; downsampled images |
 | 1 `camera-init` | initial OpticalBar cameras from the image corners (`cam_gen`), mapprojection |
-| 2 `gcp` | ESRI orthoimage, local contrast equalization, `gcp_gen` with OBALoG and SIFT merged |
+| 2 `gcp` | local contrast equalization of the orthoimage and the images, `gcp_gen` with OBALoG and SIFT merged |
 | 3 `bundle-adjust` | joint adjustment of the whole strip; summary per image and quick measure per pair |
 | 4 `stereo-dem` | stereo and DEM per pair, mosaic, statistics on stable terrain |
 | 5 `refine` | optional: `dem2gcp`, joint adjustment with the dense GCPs, then stereo and mosaic again |
+
+The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. To download ESRI World Imagery over the footprints of a configuration, at the ground sample distance of its images, into its `ortho_file`:
+
+```bash
+kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml
+kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml --res 12   # another pixel size (m)
+```
 
 Existing outputs are skipped unless `--overwrite` is given. Each output is written to a temporary file, renamed only on success.
 
