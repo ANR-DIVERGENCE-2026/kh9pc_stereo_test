@@ -118,6 +118,9 @@ def download_esri_ortho(
             gray = np.average(src.read(), axis=0, weights=[0.299, 0.587, 0.114])
             profile = src.profile
 
-    profile.update(count=1, nodata=0, tiled=True, compress="deflate", photometric="minisblack")
+    # The gdalwarp output is striped, with blocks as wide as the image, which tiling rejects
+    profile.update(
+        count=1, nodata=0, tiled=True, blockxsize=256, blockysize=256, compress="deflate", photometric="minisblack"
+    )
     with rasterio.open(output_file, "w", **profile) as dst:
         dst.write(gray.round().astype("uint8"), 1)

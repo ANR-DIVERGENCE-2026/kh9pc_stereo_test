@@ -24,6 +24,9 @@ def run(config: PipelineConfig) -> None:
     :param config: pipeline configuration
     """
     overwrite, bin_dir, settings = config.overwrite, config.asp_bin_dir, config.gcp
+    gcp_gen_options = [
+        *settings.gcp_gen_options, "--inlier-threshold", str(round(settings.inlier_threshold_m / config.gsd))
+    ]
     ref_dem = config.path("init", "ref_dem")
     ortho = config.path("gcp", "ortho")
     summary = config.path("gcp", "summary")
@@ -57,7 +60,7 @@ def run(config: PipelineConfig) -> None:
             detections.append(detection)
             if not skip_existing(detection.parent, overwrite):
                 with atomic_output(detection.parent) as tmp:
-                    gcp_gen(image, ortho_crop, map_image, ref_dem, tmp, [*settings.gcp_gen_options, *options], bin_dir)
+                    gcp_gen(image, ortho_crop, map_image, ref_dem, tmp, [*gcp_gen_options, *options], bin_dir)
 
         if not skip_existing(gcp_file, overwrite):
             with atomic_output(gcp_file) as tmp:

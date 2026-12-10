@@ -49,7 +49,7 @@ Conventions:
 
 ## Status
 
-The recipe (ASP 3.8, GCPs from an ESRI ortho, joint adjustment of the strip with `other_intrinsics` and `--gcp-robust-threshold 3`) comes from the `step3_test` campaign of `lab` (setting C). With frozen matches it passed every perturbed run of the `ba_test` campaign, and `refine` still improves the mosaic (6.4 to 4.3 m NMAD); robustness to the random match draw is the open question (`docs/reports/2026-12-09_step3_robustness.md` §6).
+The recipe (ASP 3.8, GCPs from an ESRI ortho, joint adjustment of the strip with `other_intrinsics` and `--gcp-robust-threshold 3`) comes from the `step3_test` campaign of `lab` (setting C). Step 3 matches on its own, filters the matches on the ground (`matches.filter_matches_on_ground`), then adjusts. The `step3_matches` campaign showed it robust to the random match draw (9 draws out of 9) and adopted the filter (`docs/reports/2026-12-10_step3_matches.md`); `refine` still improves the mosaic (6.4 to 4.3 m NMAD). Sub8 is being tested.
 
 ## Documentation
 

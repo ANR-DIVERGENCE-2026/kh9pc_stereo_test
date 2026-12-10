@@ -45,6 +45,8 @@ OUTPUTS: dict[Step, dict[str, str]] = {
     },
     "bundle-adjust": {
         "overlap_list": "03_bundle_adjust/overlap_list.txt",
+        "matches": "03_bundle_adjust/matches",
+        "filtered_matches": "03_bundle_adjust/filtered_matches",
         "camera": "03_bundle_adjust/ba/run-{entity_id}.tsai",
         "clean_match": "03_bundle_adjust/ba/run-{forward_id}__{aft_id}-clean.match",
         "map_image": "03_bundle_adjust/map/{entity_id}.map.tif",

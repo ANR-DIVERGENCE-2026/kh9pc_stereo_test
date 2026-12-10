@@ -4,6 +4,8 @@ Created on 9 December 2026. Iceland strip `D3C1216-200533`, images 014 to 016 (6
 
 Outputs: `/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/step3_matches/`.
 
+Results: [docs/reports/2026-12-10_step3_matches.md](../../docs/reports/2026-12-10_step3_matches.md). The filter has been in step 3 of the pipeline since; `run.py` now reads the matching options from `BundleAdjustSettings.match_options`, with the same values.
+
 ## Questions
 
 1. **Does the step 3 recipe survive the random draw of the matches?** In `ba_test`, with one frozen draw, it passed 25 runs out of 25. In `step3_test`, where every run drew its own matches, it failed 1 run out of 3.
@@ -15,8 +17,8 @@ Outputs: `/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/step3_matches/`.
 Outputs of the reference pipeline (`configs/iceland_D3C1216-200533.toml`), read in place through `PipelineConfig.path`:
 
 - steps 0 to 2: images, initial cameras and their mapprojected images, `ref_dem`, `masked_ref_dem`, GCPs;
-- step 3: only its overlap list, and the check that it succeeded (`03_bundle_adjust/pair_checks.csv`: every pair at NMAD ≤ 20 m and p95 ≤ 100 m);
-- step 4: the dense matches of each pair (`04_stereo_dem/<pair>/stereo/run-disp-<forward>__<aft>.match`, 40,000 per pair). These are the common points of the quick measure, as the dense matches of a successful adjustment were in `ba_test`.
+- step 3: only its overlap list;
+- step 4: the dense matches of each pair (`04_stereo_dem/<pair>/stereo/run-disp-<forward>__<aft>.match`, 40,000 per pair), provided every pair DEM passes the quick measure thresholds against `masked_ref_dem` (`04_stereo_dem/dem_stats.csv`: NMAD ≤ 20 m and p95 ≤ 100 m). The step 3 `pair_checks.csv` does not tell: it measures the sparse tie points, outliers below 1000 px included, whose p95 reaches several hundred metres on a successful adjustment. These are the common points of the quick measure, as the dense matches of a successful adjustment were in `ba_test`.
 
 ## Protocol
 
@@ -64,7 +66,7 @@ Fixed before the runs.
 
 ## Launch
 
-Prerequisites: the `kh9pc_stereo` environment, with the package installed by `pip install -e .`. The campaign needs steps 0 to 4 of the reference pipeline, with step 3 successful on every pair (see Inputs). The `draw` stage checks the latter and stops otherwise, so the pipeline is chained in front of the campaign: steps 0 to 3 first, then step 4 at the same time as the draws, which do not need it.
+Prerequisites: the `kh9pc_stereo` environment, with the package installed by `pip install -e .`. The campaign needs steps 0 to 4 of the reference pipeline, with pair DEMs that pass (see Inputs). The `run` stage checks the latter and stops otherwise, so the pipeline is chained in front of the campaign: steps 0 to 3 first, then step 4 at the same time as the draws, which do not need it.
 
 From this directory:
 
@@ -84,6 +86,8 @@ r=$(sbatch --parsable -J sm_run --array=0-35%12 --dependency=afterok:$d:$p4 --cp
     --time=02:30:00 --output=$OUT/logs/%x-%A_%a.out job.slurm run)
 sbatch -J sm_report --dependency=afterany:$r --cpus-per-task=1 --mem=4G --time=00:20:00 \
     --output=$OUT/logs/%x-%j.out job.slurm report
+sbatch -J sm_figures --dependency=afterany:$r --cpus-per-task=1 --mem=8G --time=00:30:00 \
+    --output=$OUT/logs/%x-%j.out job.slurm figures
 ```
 
 The array bounds are the indices of the draws (`N_DRAWS`) and of `RUNS` in `run.py`. Existing outputs are skipped: resubmitting a failed task is enough. Commands run are appended to `$OUT/commands.sh` (campaign) and to the `commands.sh` of the pipeline output directory.
@@ -99,8 +103,15 @@ At most 12 jobs at once. The draws run with step 4 of the pipeline; the runs wai
 | `draw` | 9 | 16 CPU, 24 GB, 1 h | about 10 min each (`ba_test`); the filter adds under a minute |
 | `run` | 36 | 8 CPU, 12 GB, 2 h 30 | adjustment 25 to 40 min and about 5 GB with 8 threads (`ba_test`), then 5 quick measures of a few minutes |
 | `report` | 1 | 1 CPU, 4 GB, 20 min | a few minutes |
+| `figures` | 1 | 1 CPU, 8 GB, 30 min | a few seconds per run |
 
 About 5 h in all: 2 h for steps 0 to 3, 1 to 1.5 h for step 4 (the draws meanwhile), 2 h 30 for the runs (3 waves).
+
+## Changes during the campaign
+
+- 9 December, 10:10: the first pipeline job failed on writing the ESRI ortho (tiled GeoTIFF with the striped blocks of the gdalwarp output); fixed in `reference.download_esri_ortho`, chain resubmitted.
+- 9 December, 11:30: the draws stopped on the guard against a failed step 3, which read `03_bundle_adjust/pair_checks.csv`. That check measures the sparse tie points with their outliers (p95 744 to 3,159 m on 3 pairs), while the adjustment had succeeded: residuals 0.10 to 0.11 px, velocities 4.38 to 4.62 km/s, `mcf` in range, camera offsets within 1.5 km of `ba_test` V0. The guard moved to the `run` stage, on the step 4 pair DEMs. Draws and runs resubmitted; nothing else changed.
+- 9 December, 14:45: added the `figures` stage, a map per run of the quick measure points and of their difference to `masked_ref_dem`. The runs produce no stereo DEM, so the dense matches of the 5 pairs, triangulated by the quick measure, are gridded by median at 480 m (10 times the reference DEM grid). Display only: no criterion uses it.
 
 ## Outputs
 
@@ -108,7 +119,8 @@ About 5 h in all: 2 h for steps 0 to 3, 1 to 1.5 h for step 4 (the draws meanwhi
 step3_matches/
 ├── draws/draw_<k>/         # bundle_adjust matching output, run-<left>__<right>.match
 ├── filtered/draw_<k>/      # filtered raw match files, stats.csv (matches, kept, threshold per pair)
-├── runs/<variant>_draw<k>/ # ba/, gcp/ (stable_gcps only), quick/<pair>/, cameras.csv, pairs.csv
+├── runs/<variant>_draw<k>/ # ba/, gcp/ (stable_gcps only), quick/<pair>/, figure_grids/, cameras.csv, pairs.csv
+├── figures/<variant>_draw<k>.png
 ├── report/report.md
 ├── logs/
 └── commands.sh

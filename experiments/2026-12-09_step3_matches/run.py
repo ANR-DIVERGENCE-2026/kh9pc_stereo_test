@@ -1,6 +1,6 @@
 """Step 3 under random match draws: the recipe with and without the match filter, and the two parts of the cleaning.
 
-Usage: python run.py {draw INDEX | run INDEX | report}. See README.md.
+Usage: python run.py {draw INDEX | run INDEX | report | figures}. See README.md.
 Existing outputs are skipped, so a failed job can simply be resubmitted.
 """
 
@@ -11,14 +11,19 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import rasterio
+from pyproj import Transformer
+from rasterio.transform import rowcol
 
-from kh9pc_stereo.bundle import bundle_adjust
-from kh9pc_stereo.evaluation import camera_summary, check_cameras, quick_measure
+from kh9pc_stereo.bundle import bundle_adjust, read_pointmap
+from kh9pc_stereo.evaluation import camera_summary, check_cameras, quick_measure, sample_dem
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import read_gcp, remove_unstable_gcps
 from kh9pc_stereo.matches import filter_matches_on_ground, read_match_file
 from kh9pc_stereo.pipeline.config import PipelineConfig
+from kh9pc_stereo.plotting import dem_figure, save_figure
 from kh9pc_stereo.shell import log_commands_to
 
 CONFIG = PipelineConfig.from_toml(Path(__file__).resolve().parents[2] / "configs/iceland_D3C1216-200533.toml")
@@ -36,6 +41,8 @@ MATCH_THREADS, ADJUST_THREADS = 16, 8
 MAX_NMAD_M, MAX_P95_M = 20, 100
 # Ranges of the successful Iceland solutions: a check only
 VELOCITY_RANGE, MCF_RANGE = (3000, 6000), (0.008, 0.025)
+# The figures grid the triangulated dense matches on the reference DEM grid coarsened by this factor
+FIGURE_COARSENING = 10
 
 IDS = CONFIG.entity_ids
 IMAGES = {e: CONFIG.path("init", "image", entity_id=e) for e in IDS}
@@ -52,16 +59,7 @@ def draw(index: int) -> None:
     draw_dir = OUTPUT_DIR / f"draws/draw_{index}"
     filtered_dir = OUTPUT_DIR / f"filtered/draw_{index}"
 
-    # The dense matches of the quick measure come from the stereo on the step 3 cameras of the pipeline
-    checks = pd.read_csv(CONFIG.path("bundle-adjust", "pair_checks"), index_col=0)
-    if not ((checks["nmad"] <= MAX_NMAD_M) & (checks["p95"] <= MAX_P95_M)).all():
-        raise RuntimeError(f"step 3 of the pipeline failed on some pairs:\n{checks}")
-
     if not skip_existing(draw_dir, False):
-        recipe = CONFIG.bundle_adjust.options
-        match_options = [
-            x for name in ("--ip-per-image", "--ip-inlier-factor") for x in (name, recipe[recipe.index(name) + 1])
-        ]
         with atomic_output(draw_dir) as tmp:
             bundle_adjust(
                 list(IMAGES.values()),
@@ -70,7 +68,7 @@ def draw(index: int) -> None:
                 options=[
                     "--mapprojected-data", " ".join(map(str, INITIAL_MAPS.values())),
                     "--overlap-list", OVERLAP_LIST,
-                    *match_options,
+                    *CONFIG.bundle_adjust.match_options,
                     *(["--flann-method", "kmeans"] if index == FROZEN_DRAW else []),
                     "--num-iterations", "0",
                     "--num-passes", "1",
@@ -98,6 +96,11 @@ def run(index: int) -> None:
     :param index: index of the run in RUNS
     """
     variant, draw_index = RUNS[index]
+    # The dense matches of the quick measure come from the stereo on the step 3 cameras of the pipeline,
+    # so that stereo must have succeeded; the step 3 pair checks use sparse matches with outliers and do not tell
+    stats = pd.read_csv(CONFIG.path("stereo-dem", "dem_stats"), index_col=0).loc[list(CONFIG.pair_images)]
+    if not ((stats["nmad"] <= MAX_NMAD_M) & (stats["p95"] <= MAX_P95_M)).all():
+        raise RuntimeError(f"the pair DEMs of the pipeline fail the quick measure thresholds:\n{stats}")
     run_dir = OUTPUT_DIR / f"runs/{variant}_draw{draw_index}"
     ba_dir = run_dir / "ba"
     cameras = {e: ba_dir / f"run-{e}.tsai" for e in IDS}
@@ -225,6 +228,44 @@ def report() -> None:
     report_file.write_text("\n".join(lines) + "\n")
 
 
+def figures() -> None:
+    """Map the heights of the quick measure points of each finished run, and their difference to the reference DEM.
+
+    The points of all the pairs are gridded by median into figures/<variant>_draw<k>.png.
+    """
+    ref_dem = CONFIG.path("init", "masked_ref_dem")
+    with rasterio.open(ref_dem) as src:
+        profile = src.profile
+    transform = profile["transform"] * profile["transform"].scale(FIGURE_COARSENING)
+    shape = (-(-profile["height"] // FIGURE_COARSENING), -(-profile["width"] // FIGURE_COARSENING))
+    profile.update(transform=transform, height=shape[0], width=shape[1], dtype="float32", nodata=np.nan)
+    to_grid = Transformer.from_crs(4326, profile["crs"], always_xy=True)
+
+    for variant, draw_index in RUNS:
+        run_dir = OUTPUT_DIR / f"runs/{variant}_draw{draw_index}"
+        figure_file = OUTPUT_DIR / f"figures/{variant}_draw{draw_index}.png"
+        if not (run_dir / "pairs.csv").exists() or skip_existing(figure_file, False):
+            continue
+        pointmaps = sorted(run_dir.glob("quick/*/run-initial_residuals_pointmap.csv"))
+        points = pd.concat(map(read_pointmap, pointmaps))
+        points["ddem"] = points["height"] - sample_dem(ref_dem, points["lon"], points["lat"]).filled(np.nan)
+        points["row"], points["col"] = rowcol(transform, *to_grid.transform(points["lon"], points["lat"]))
+        points = points[points["row"].between(0, shape[0] - 1) & points["col"].between(0, shape[1] - 1)]
+        cells = points.groupby(["row", "col"])[["height", "ddem"]].median()
+
+        grid_dir = run_dir / "figure_grids"
+        grid_dir.mkdir(exist_ok=True)
+        for name in ("height", "ddem"):
+            grid = np.full(shape, np.nan, dtype="float32")
+            grid[cells.index.get_level_values("row"), cells.index.get_level_values("col")] = cells[name]
+            with rasterio.open(grid_dir / f"{name}.tif", "w", **profile) as dst:
+                dst.write(grid, 1)
+
+        title = f"{variant}, draw {draw_index}: dense matches of {len(pointmaps)} pairs triangulated, gridded by median"
+        with atomic_output(figure_file) as tmp:
+            save_figure(dem_figure(grid_dir / "height.tif", grid_dir / "ddem.tif", title), tmp)
+
+
 def _draw_stats() -> pd.DataFrame:
     """Per draw: number of matches, share identical to the frozen draw, share kept by the filter."""
     rows, frozen = {}, None
@@ -250,4 +291,4 @@ if __name__ == "__main__":
     header = f"\n# ===== {datetime.now():%Y-%m-%d %H:%M:%S} run.py {shlex.join(sys.argv[1:])}\n"
     header += f"export PATH={shlex.quote(str(CONFIG.asp_bin_dir))}:$PATH\n"
     log_commands_to(OUTPUT_DIR / "commands.sh", header)
-    {"draw": draw, "run": run, "report": report}[stage](*map(int, args))
+    {"draw": draw, "run": run, "report": report, "figures": figures}[stage](*map(int, args))

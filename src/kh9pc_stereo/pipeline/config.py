@@ -30,6 +30,9 @@ class GcpSettings(_Section):
     ortho_margin: float = 12000
     # Ground sigma of the GCPs in bundle_adjust (m)
     sigma: float = 30
+    # Inlier threshold of the homography filter of gcp_gen, on the ground (m). It absorbs the error of the
+    # initial cameras, which is a ground distance; the ASP default of 200 px only suits sub16 (2400 m)
+    inlier_threshold_m: float = 2400
     gcp_gen_options: list[str] = ["--individually-normalize"]
     # One gcp_gen run per detector, whose GCPs are merged
     detectors: dict[str, list[str]] = {
@@ -43,13 +46,13 @@ class BundleAdjustSettings(_Section):
 
     # Image pairs overlapping by more than this percentage are matched
     match_min_overlap: float = 20
+    # Matching runs on its own so that the matches can be filtered on the ground before the adjustment
+    match_options: list[str] = ["--ip-per-image", "100000", "--ip-inlier-factor", "1000"]
     options: list[str] = [
         "--solve-intrinsics",
         "--intrinsics-to-float", "other_intrinsics",
         "--intrinsics-to-share", "none",
         "--heights-from-dem-uncertainty", "150",
-        "--ip-per-image", "100000",
-        "--ip-inlier-factor", "1000",
         "--remove-outliers-params", "75 3 1000 1000",
         "--num-iterations", "250",
         "--gcp-robust-threshold", "3",

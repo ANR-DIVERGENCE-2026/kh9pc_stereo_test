@@ -6,6 +6,7 @@ from kh9pc_stereo.bundle import bundle_adjust
 from kh9pc_stereo.evaluation import camera_summary, quick_measure
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import read_gcp
+from kh9pc_stereo.matches import filter_matches_on_ground
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import orthos_figure, save_figure
 from kh9pc_stereo.scenes import find_overlapping_pairs
@@ -15,6 +16,7 @@ from kh9pc_stereo.stereo import mapproject
 def run(config: PipelineConfig) -> None:
     """Adjust the cameras of all the images together from tie points, the orthoimage GCPs and the reference DEM.
 
+    The tie points are matched on the initial mapprojected images, then filtered on the ground before the adjustment.
     Writes a summary per image and a quick measure per stereo pair, to check the adjustment before stereo.
 
     :param config: pipeline configuration
@@ -23,18 +25,50 @@ def run(config: PipelineConfig) -> None:
     ids = config.entity_ids
     images = {e: config.path("init", "image", entity_id=e) for e in ids}
     initial_cameras = [config.path("camera-init", "camera", entity_id=e) for e in ids]
-    initial_maps = [config.path("camera-init", "map_image", entity_id=e) for e in ids]
+    initial_maps = {e: config.path("camera-init", "map_image", entity_id=e) for e in ids}
     cameras = {e: config.path("bundle-adjust", "camera", entity_id=e) for e in ids}
     ba_dir = cameras[ids[0]].parent
     overlap_list = config.path("bundle-adjust", "overlap_list")
     summary = config.path("bundle-adjust", "camera_summary")
     pair_checks = config.path("bundle-adjust", "pair_checks")
+    match_dir = config.path("bundle-adjust", "matches")
+    filtered_dir = config.path("bundle-adjust", "filtered_matches")
     seed_dem = config.path("init", "seed_ref_dem")
 
     if not skip_existing(overlap_list, overwrite):
         overlaps = find_overlapping_pairs(config.footprints, config.bundle_adjust.match_min_overlap)
         with atomic_output(overlap_list) as tmp:
             tmp.write_text("".join(f"{images[l]} {images[r]}\n" for l, r in zip(overlaps["left"], overlaps["right"])))
+
+    if not skip_existing(match_dir, overwrite):
+        with atomic_output(match_dir) as tmp:
+            bundle_adjust(
+                list(images.values()),
+                initial_cameras,
+                tmp,
+                options=[
+                    # bundle_adjust reads the DEM they were mapprojected onto from their geoheaders
+                    "--mapprojected-data", " ".join(map(str, initial_maps.values())),
+                    "--overlap-list", overlap_list,
+                    *config.bundle_adjust.match_options,
+                    "--num-iterations", "0",
+                    "--num-passes", "1",
+                ],
+                bin_dir=bin_dir,
+            )
+
+    if not skip_existing(filtered_dir, overwrite):
+        with atomic_output(filtered_dir) as tmp:
+            tmp.mkdir()
+            stats = {}
+            # The matches on the mapprojected images give the ground offsets; the raw ones, in the same order, are kept
+            for map_match in sorted(match_dir.glob("run-*.map__*.map.match")):
+                left, right = map_match.name.removeprefix("run-").removesuffix(".map.match").split(".map__")
+                name = f"run-{left}__{right}.match"
+                stats[name] = filter_matches_on_ground(
+                    map_match, match_dir / name, initial_maps[left], initial_maps[right], tmp / name
+                )
+            pd.DataFrame.from_dict(stats, orient="index").to_csv(tmp / "stats.csv")
 
     if not skip_existing(ba_dir, overwrite):
         # An image without GCPs is still adjusted, from its tie points
@@ -46,8 +80,7 @@ def run(config: PipelineConfig) -> None:
                 tmp,
                 gcps,
                 [
-                    # bundle_adjust reads the DEM they were mapprojected onto from their geoheaders
-                    "--mapprojected-data", " ".join(map(str, initial_maps)),
+                    "--match-files-prefix", filtered_dir / "run",
                     "--overlap-list", overlap_list,
                     "--heights-from-dem", config.path("init", "ref_dem"),
                     # Writes whole cameras named run-<input camera>.tsai, which the layout expects

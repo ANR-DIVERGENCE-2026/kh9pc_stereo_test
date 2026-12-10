@@ -1,6 +1,6 @@
 # KH-9 PC: towards a generic chain and a robust adjustment
 
-Status on 7 December 2026. **Proposed method.** It builds on the `stereo_test`, `strip_test`, `recipe_test`, `test_gcp_gen` and `step3_test` campaigns (Iceland strip `D3C1216-200533`, images 014 to 016, sub16). The reference pipeline of this repository implements the target chain of §2 with setting C of `step3_test`; the robustness measures of §5 are not implemented yet.
+Status on 7 December 2026. **Proposed method.** It builds on the `stereo_test`, `strip_test`, `recipe_test`, `test_gcp_gen` and `step3_test` campaigns (Iceland strip `D3C1216-200533`, images 014 to 016, sub16). The reference pipeline of this repository implements the target chain of §2 with setting C of `step3_test`; of the robustness measures of §5, only the ground match filter is implemented (step 3, since 10 December: [step 3 matches](../reports/2026-12-10_step3_matches.md)); the others were rejected by `ba_test` ([step 3 robustness](../reports/2026-12-09_step3_robustness.md)).
 
 ## 1. What is established
 
