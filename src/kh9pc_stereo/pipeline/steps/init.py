@@ -18,7 +18,7 @@ from kh9pc_stereo.reference import crop_dem_to_geometries, make_seed_dem
 def run(config: PipelineConfig) -> None:
     """Select the stereo pairs, prepare the reference DEMs and the orthoimage, and downsample the images.
 
-    The orthoimage is resampled to the UTM zone of the footprints and the ground sample distance of the images.
+    The orthoimage is averaged to the UTM zone of the footprints and the GCP resolution.
 
     :param config: pipeline configuration
     """
@@ -56,7 +56,7 @@ def run(config: PipelineConfig) -> None:
     if not skip_existing(ortho, overwrite):
         _check_ortho_coverage(config)
         with atomic_output(ortho) as tmp:
-            warp_to_bounds(config.ortho_file, tmp, config.crs.to_string(), config.ortho_bounds, config.gsd)
+            warp_to_bounds(config.ortho_file, tmp, config.crs.to_string(), config.ortho_bounds, config.gcp_res)
 
     for entity_id in config.entity_ids:
         image = config.path("init", "image", entity_id=entity_id)

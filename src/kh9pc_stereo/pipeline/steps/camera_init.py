@@ -13,7 +13,7 @@ def run(config: PipelineConfig) -> None:
 
     :param config: pipeline configuration
     """
-    overwrite, bin_dir = config.overwrite, config.asp_bin_dir
+    overwrite, bin_dir, threads = config.overwrite, config.asp_bin_dir, config.threads
     seed_dem = config.path("init", "seed_ref_dem")
     sample_tsai = config.path("camera-init", "sample_tsai")
 
@@ -28,12 +28,12 @@ def run(config: PipelineConfig) -> None:
 
         if not skip_existing(camera, overwrite):
             with atomic_output(camera) as tmp:
-                cam_gen(image, sample_tsai, seed_dem, tmp, bin_dir)
+                cam_gen(image, sample_tsai, seed_dem, tmp, bin_dir, threads)
 
         # The blurred DEM attenuates the misalignment of the initial cameras
         if not skip_existing(map_image, overwrite):
             with atomic_output(map_image) as tmp:
-                mapproject(image, camera, seed_dem, config.gsd, tmp, bin_dir)
+                mapproject(image, camera, seed_dem, config.gsd, tmp, bin_dir, threads)
 
     for strip, name in [("F", "Forward"), ("A", "Aft")]:
         strip_plot = config.path("camera-init", "strip_plot", strip=strip)

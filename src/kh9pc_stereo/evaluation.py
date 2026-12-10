@@ -58,6 +58,7 @@ def quick_measure(
     ref_dem_file: str | Path,
     output_dir: str | Path,
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> dict[str, float]:
     """Triangulate the matches of an image pair with fixed cameras and compare their heights with a reference DEM.
 
@@ -69,6 +70,7 @@ def quick_measure(
     :param ref_dem_file: path to the reference DEM, nodata where it should not be compared
     :param output_dir: path to the working directory
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     :return: the `difference_stats` of the heights (m) and the median reprojection error "residual_px"
     """
     output_dir = Path(output_dir)
@@ -89,6 +91,7 @@ def quick_measure(
             "--remove-outliers-params", "75 3 100000 100000",
         ],
         bin_dir=bin_dir,
+        threads=threads,
     )
     points = read_pointmap(output_dir / "run-initial_residuals_pointmap.csv")
     heights = sample_dem(ref_dem_file, points["lon"], points["lat"])

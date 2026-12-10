@@ -21,7 +21,7 @@ def run(config: PipelineConfig) -> None:
 
     :param config: pipeline configuration
     """
-    overwrite, bin_dir = config.overwrite, config.asp_bin_dir
+    overwrite, bin_dir, threads = config.overwrite, config.asp_bin_dir, config.threads
     ids = config.entity_ids
     images = {e: config.path("init", "image", entity_id=e) for e in ids}
     initial_cameras = [config.path("camera-init", "camera", entity_id=e) for e in ids]
@@ -55,6 +55,7 @@ def run(config: PipelineConfig) -> None:
                     "--num-passes", "1",
                 ],
                 bin_dir=bin_dir,
+                threads=threads,
             )
 
     if not skip_existing(filtered_dir, overwrite):
@@ -88,6 +89,7 @@ def run(config: PipelineConfig) -> None:
                     *config.bundle_adjust.options,
                 ],
                 bin_dir,
+                threads,
             )
 
     # Same DEM as for the initial cameras, so that the orthoimages compare only the cameras
@@ -95,7 +97,7 @@ def run(config: PipelineConfig) -> None:
         map_image = config.path("bundle-adjust", "map_image", entity_id=e)
         if not skip_existing(map_image, overwrite):
             with atomic_output(map_image) as tmp:
-                mapproject(images[e], cameras[e], seed_dem, config.gsd, tmp, bin_dir)
+                mapproject(images[e], cameras[e], seed_dem, config.gsd, tmp, bin_dir, threads)
 
     if not skip_existing(summary, overwrite):
         with atomic_output(summary) as tmp:
@@ -110,6 +112,7 @@ def run(config: PipelineConfig) -> None:
                 config.path("init", "masked_ref_dem"),
                 config.path("bundle-adjust", "pair_check", pair_id=pair_id),
                 bin_dir,
+                threads,
             )
             for pair_id, (forward, aft) in config.pair_images.items()
         }

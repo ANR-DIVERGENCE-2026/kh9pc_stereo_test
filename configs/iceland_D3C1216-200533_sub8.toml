@@ -10,8 +10,8 @@ images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preproc
 scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"
 ref_dem_file = "/mnt/summer/USERS/DEHECQA/KH9_MC_global/data/aux/GLODEM/dem_GLODEM_Iceland_30m_epsg3413.tif"
 unstable_mask_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/unstable_mask.tif"
-# ESRI World Imagery at the ground sample distance of the images, from kh9pc-esri-ortho
-ortho_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/esri_ortho_6m.tif"
+# ESRI World Imagery at the GCP resolution (gcp.res, 12 m), from kh9pc-esri-ortho
+ortho_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/esri_ortho_12m.tif"
 entity_ids = [
     "D3C1216-200533A014",
     "D3C1216-200533A015",
@@ -20,8 +20,3 @@ entity_ids = [
     "D3C1216-200533F015",
     "D3C1216-200533F016",
 ]
-
-# SIFT matches of the 1970s images to the modern ortho fall from 12-16 % of inliers at sub16 to under 2 % at sub8
-# (RANSAC fails on F015); obalog alone gives about twice the sub16 GCPs of both detectors
-[gcp.detectors]
-obalog = ["--ip-per-tile", "2000", "--ip-per-image", "0"]

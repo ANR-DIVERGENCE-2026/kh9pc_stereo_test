@@ -37,23 +37,26 @@ The current recipe needs ASP 3.8 (development build of 2 December 2026 or later)
 kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
 kh9pc-stereo configs/iceland_D3C1216-200533.toml 0 1 2    # init, camera-init, gcp
 kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --overwrite
+kh9pc-stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of each ASP tool
 ```
 
 | Step | Content |
 |---|---|
-| 0 `init` | forward/aft pairs (overlap > 40 %), reference DEM cropped, blurred ("seed") and masked; orthoimage resampled to the images; downsampled images |
+| 0 `init` | forward/aft pairs (overlap > 40 %), reference DEM cropped, blurred ("seed") and masked; orthoimage averaged to the GCP resolution (`gcp.res`, 12 m); downsampled images |
 | 1 `camera-init` | initial OpticalBar cameras from the image corners (`cam_gen`), mapprojection |
-| 2 `gcp` | local contrast equalization of the orthoimage and the images, `gcp_gen` with OBALoG and SIFT merged |
+| 2 `gcp` | mapprojected images averaged to the GCP resolution, local contrast equalization, `gcp_gen` with OBALoG and SIFT merged; GCPs in pixels of the images |
 | 3 `bundle-adjust` | joint adjustment of the whole strip; summary per image and quick measure per pair |
 | 4 `stereo-dem` | stereo and DEM per pair, mosaic, statistics on stable terrain |
 | 5 `refine` | optional: `dem2gcp`, joint adjustment with the dense GCPs, then stereo and mosaic again |
 
-The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. To download ESRI World Imagery over the footprints of a configuration, at the ground sample distance of its images, into its `ortho_file`:
+The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. It is averaged to the GCP resolution (`gcp.res`, 12 m by default, never finer than the images), so one ortho at that resolution serves every `sub_res`. To download ESRI World Imagery over the footprints of a configuration, at its GCP resolution, into its `ortho_file`:
 
 ```bash
 kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml
-kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml --res 12   # another pixel size (m)
+kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml --res 6    # another pixel size (m)
 ```
+
+Without `--threads` (or with 0), each ASP tool uses every core of the machine, whatever Slurm allocated: under Slurm, pass `--threads $SLURM_CPUS_PER_TASK`. Step 2 needs at least 24 GB of memory (SIFT on the orthoimage).
 
 Existing outputs are skipped unless `--overwrite` is given. Each output is written to a temporary file, renamed only on success.
 

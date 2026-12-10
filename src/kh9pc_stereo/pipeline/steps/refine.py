@@ -20,7 +20,7 @@ def run(config: PipelineConfig) -> None:
 
     :param config: pipeline configuration
     """
-    overwrite, bin_dir, settings = config.overwrite, config.asp_bin_dir, config.refine
+    overwrite, bin_dir, threads, settings = config.overwrite, config.asp_bin_dir, config.threads, config.refine
     ids = [e for e in config.entity_ids if any(e in pair for pair in config.pair_images.values())]
     images = {e: config.path("init", "image", entity_id=e) for e in ids}
     ba_cameras = {e: config.path("bundle-adjust", "camera", entity_id=e) for e in ids}
@@ -56,7 +56,7 @@ def run(config: PipelineConfig) -> None:
 
         if not skip_existing(disparity.parent, overwrite):
             with atomic_output(disparity.parent) as tmp:
-                correlate(dem_hillshade, ref_hillshade, tmp, settings.correlator_options, bin_dir)
+                correlate(dem_hillshade, ref_hillshade, tmp, settings.correlator_options, bin_dir, threads)
 
         # Unstable terrain is only removed here, so that the correlation keeps all the texture
         if not skip_existing(ref_masked, overwrite):
@@ -77,6 +77,7 @@ def run(config: PipelineConfig) -> None:
                     tmp,
                     settings.dem2gcp_options,
                     bin_dir,
+                    threads,
                 )
 
         if not skip_existing(gcps[-1], overwrite):
@@ -110,6 +111,7 @@ def run(config: PipelineConfig) -> None:
                     *settings.bundle_adjust_options,
                 ],
                 bin_dir,
+                threads,
             )
 
     if not skip_existing(summary, overwrite):
@@ -120,6 +122,6 @@ def run(config: PipelineConfig) -> None:
     for e in ids:
         if not skip_existing(map_images[e], overwrite):
             with atomic_output(map_images[e]) as tmp:
-                mapproject(images[e], cameras[e], seed_dem, config.gsd, tmp, bin_dir)
+                mapproject(images[e], cameras[e], seed_dem, config.gsd, tmp, bin_dir, threads)
 
     stereo_and_mosaic(config, "refine", cameras, map_images)

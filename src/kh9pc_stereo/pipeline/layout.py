@@ -38,6 +38,7 @@ OUTPUTS: dict[Step, dict[str, str]] = {
     },
     "gcp": {
         "ortho_crop": "02_gcp/inputs/{entity_id}_ortho.tif",
+        "coarse_map_image": "02_gcp/coarse/{entity_id}.map.tif",
         "map_image": "02_gcp/inputs/{entity_id}.map.tif",
         "detection": "02_gcp/{detector}/{entity_id}/run.gcp",
         "gcp": "02_gcp/gcp/{entity_id}.gcp",

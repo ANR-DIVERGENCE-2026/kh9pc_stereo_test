@@ -72,9 +72,9 @@ def draw(index: int) -> None:
                     *(["--flann-method", "kmeans"] if index == FROZEN_DRAW else []),
                     "--num-iterations", "0",
                     "--num-passes", "1",
-                    "--threads", MATCH_THREADS,
                 ],
                 bin_dir=CONFIG.asp_bin_dir,
+                threads=MATCH_THREADS,
             )
 
     if not skip_existing(filtered_dir, False):
@@ -132,9 +132,9 @@ def run(index: int) -> None:
                     "--heights-from-dem", heights,
                     "--inline-adjustments",
                     *CONFIG.bundle_adjust.options,
-                    "--threads", ADJUST_THREADS,
                 ],
                 CONFIG.asp_bin_dir,
+                ADJUST_THREADS,
             )
 
     if not skip_existing(cameras_csv, False):

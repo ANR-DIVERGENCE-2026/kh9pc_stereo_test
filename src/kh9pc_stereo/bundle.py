@@ -15,6 +15,7 @@ def bundle_adjust(
     gcp_files: Sequence[str | Path] = (),
     options: Sequence[object] = (),
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Run bundle_adjust, writing everything under output_dir/run.
 
@@ -24,9 +25,11 @@ def bundle_adjust(
     :param gcp_files: paths to GCP files
     :param options: other bundle_adjust options
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     prefix = Path(output_dir) / "run"
-    run("bundle_adjust", [*image_files, *camera_files, *gcp_files, *options, "-o", prefix], bin_dir)
+    args = [*image_files, *camera_files, *gcp_files, *options, "--threads", threads, "-o", prefix]
+    run("bundle_adjust", args, bin_dir)
     remove_logs(prefix)
 
 

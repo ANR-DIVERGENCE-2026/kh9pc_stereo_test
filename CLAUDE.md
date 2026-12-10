@@ -27,15 +27,15 @@ Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 
 
 Two layers:
 
-- **Toolbox** (`src/kh9pc_stereo/*.py`): functions taking explicit input and output paths, `options` (extra command-line options) and `bin_dir` (ASP binaries). No configuration object, no output registry. ASP output readers (`bundle.py`) and accuracy measures (`evaluation.py`) live here so that campaigns never rewrite them.
+- **Toolbox** (`src/kh9pc_stereo/*.py`): functions taking explicit input and output paths, `options` (extra command-line options), `bin_dir` (ASP binaries) and `threads` (threads of the tool). No configuration object, no output registry. ASP output readers (`bundle.py`) and accuracy measures (`evaluation.py`) live here so that campaigns never rewrite them.
 - **Pipeline** (`src/kh9pc_stereo/pipeline/`): `PipelineConfig` (pydantic, from TOML, unknown keys rejected), `OUTPUTS` in `layout.py`, the registry of all output paths as templates relative to `output_dir`, and one module per step in `steps/`, each with `run(config)`. Steps never build paths by hand: `config.path(step, name, **wildcards)`, and a missing wildcard raises `KeyError`.
 
 Conventions:
 
 - Each output is guarded by `skip_existing` and written through `atomic_output`, which yields a temporary sibling renamed only on success (written out at each output: the user found a generic `build(output, lambda)` helper harder to read). ASP tools that write many files under one prefix (`bundle_adjust`, `parallel_stereo`, `point2dem`, `gcp_gen`) get a whole directory as their unit, with prefix `<dir>/run`.
-- Every external command (ASP and GDAL) goes through `shell.run_command`, which logs it before running it; `asp.run` adds the ASP version. The CLI calls `shell.log_commands_to(output_dir / "commands.sh")` so that each run appends its commands there as a readable shell script; campaigns should do the same. ASP wrappers call `asp.remove_logs` after the tool.
+- Every external command (ASP and GDAL) goes through `shell.run_command`, which logs it before running it; `asp.run` adds the ASP version. The CLI calls `shell.log_commands_to(output_dir / "commands.sh")` so that each run appends its commands there as a readable shell script; campaigns should do the same. ASP wrappers call `asp.remove_logs` after the tool. Every ASP wrapper takes `threads` (0, the ASP default, uses every core of the machine whatever the Slurm allocation) and writes it in its own command: `--threads`, with `--processes 1` for `mapproject`; `--processes` and `--threads-*` for `parallel_stereo`. `asp.run` knows nothing of threads. The pipeline passes `config.threads`, set by the `--threads` option of the CLI.
 - The defaults of the ASP options in `pipeline/config.py` are the current recipe; a TOML file holds only the inputs and what it changes. Nothing region-specific belongs in the code: outputs are in the UTM zone of the footprints.
-- The pipeline downloads nothing: the orthoimage for the GCPs is an input (`ortho_file`), which step 0 resamples to the images over the footprints plus `gcp.ortho_margin`. `kh9pc-esri-ortho` downloads ESRI World Imagery for a configuration, outside the pipeline.
+- The pipeline downloads nothing: the orthoimage for the GCPs is an input (`ortho_file`), which step 0 averages to the GCP resolution over the footprints plus `gcp.ortho_margin`. `kh9pc-esri-ortho` downloads ESRI World Imagery for a configuration, outside the pipeline.
 
 ## Invariants
 
@@ -44,7 +44,7 @@ Conventions:
 - Stereo pairs are forward/aft with more than `pair_min_overlap` (40 %) overlap of the forward footprint; the bundle adjustment matches every image pair over `match_min_overlap` (20 %).
 - `seed_ref_dem` (blurred, sea at 0, nodata -9999) is used by `cam_gen` and every mapprojection, so that orthoimages of successive steps compare only the cameras. `ref_dem` constrains the heights of the step 3 adjustment; `masked_ref_dem` (unstable terrain set to nodata) is what DEMs are compared with and what constrains the refine adjustment.
 - `bundle_adjust` runs with `--inline-adjustments`, so adjusted cameras are named `run-<input camera stem>.tsai` (`run-run-...` after refine).
-- `gcp_gen` reads the camera and DEM of the mapprojected image from its tags, which `equalize_local_contrast` keeps.
+- `gcp_gen` reads the camera and DEM of the mapprojected image from its tags, which `gdalwarp` and `equalize_local_contrast` keep, and goes back to the raw image through them. So it matches at `gcp_res` (`gcp.res`, 12 m, never finer than the images) on averaged mapprojected images and ortho, and still writes GCPs in pixels of the `sub_res` images.
 - `dem2gcp` correlates hillshades without georeferencing, so the reference DEM is warped onto the DEM grid first, and unstable terrain is masked only after the correlation.
 - Images are downsampled by `sub_res` (default 16); ground sample distance 0.75 m × `sub_res`, DEMs at `dem_res_factor` (4) times that.
 

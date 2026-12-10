@@ -19,7 +19,8 @@ STEPS = [init, camera_init, gcp, bundle_adjust, stereo_dem, refine]
 @click.argument("config_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.argument("steps", nargs=-1, type=click.IntRange(0, len(STEPS) - 1))
 @click.option("--overwrite", is_flag=True, help="Redo the outputs that already exist.")
-def main(config_file: Path, steps: tuple[int, ...], overwrite: bool) -> None:
+@click.option("--threads", type=click.IntRange(0), default=0, help="Threads of each ASP tool; 0 for every core.")
+def main(config_file: Path, steps: tuple[int, ...], overwrite: bool, threads: int) -> None:
     """Run STEPS (all by default, always in order) on the strip described by CONFIG_FILE.
 
     Steps: 0 init, 1 camera-init, 2 gcp, 3 bundle-adjust, 4 stereo-dem, 5 refine.
@@ -28,10 +29,12 @@ def main(config_file: Path, steps: tuple[int, ...], overwrite: bool) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     config = PipelineConfig.from_toml(config_file)
     config.overwrite = overwrite
+    config.threads = threads
     steps = sorted(set(steps or range(len(STEPS))))
 
     header = f"\n# ===== {datetime.now():%Y-%m-%d %H:%M:%S} kh9pc-stereo {config_file.resolve()} {shlex.join(map(str, steps))}"
-    header += " --overwrite\n" if overwrite else "\n"
+    header += " --overwrite" if overwrite else ""
+    header += f" --threads {threads}\n" if threads else "\n"
     if config.asp_bin_dir is not None:
         header += f"export PATH={shlex.quote(str(config.asp_bin_dir))}:$PATH\n"
     log_commands_to(config.output_dir / "commands.sh", header)
@@ -42,7 +45,7 @@ def main(config_file: Path, steps: tuple[int, ...], overwrite: bool) -> None:
 
 @click.command()
 @click.argument("config_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--res", type=float, help="Pixel size (m); the ground sample distance of the images by default.")
+@click.option("--res", type=float, help="Pixel size (m); the GCP resolution of the configuration by default.")
 def esri_ortho(config_file: Path, res: float | None) -> None:
     """Download the ESRI World Imagery orthoimage that CONFIG_FILE names as ortho_file.
 
@@ -51,7 +54,7 @@ def esri_ortho(config_file: Path, res: float | None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     config = PipelineConfig.from_toml(config_file)
     config.ortho_file.parent.mkdir(parents=True, exist_ok=True)
-    download_esri_ortho(config.ortho_file, config.ortho_bounds, config.crs.to_string(), res or config.gsd)
+    download_esri_ortho(config.ortho_file, config.ortho_bounds, config.crs.to_string(), res or config.gcp_res)
 
 
 if __name__ == "__main__":

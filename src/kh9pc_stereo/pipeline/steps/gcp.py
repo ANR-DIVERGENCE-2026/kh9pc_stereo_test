@@ -8,7 +8,7 @@ import rasterio
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import covered_tenths, gcp_gen, merge_gcp_files, read_gcp
 from kh9pc_stereo.pipeline.config import PipelineConfig
-from kh9pc_stereo.raster import equalize_local_contrast
+from kh9pc_stereo.raster import equalize_local_contrast, warp_to_bounds
 
 # gcp_gen numbers the GCPs of each file from 0, so each image gets its own range of ids
 IDS_PER_IMAGE = 100000
@@ -17,13 +17,14 @@ IDS_PER_IMAGE = 100000
 def run(config: PipelineConfig) -> None:
     """Generate GCPs for each image by matching it, mapprojected with its initial camera, to the orthoimage.
 
-    The orthoimage, cropped around each image, and the mapprojected image are equalized to the same local contrast.
+    The mapprojected image is averaged to the GCP resolution, as the orthoimage was in step 0. Both are then
+    equalized to the same local contrast, the orthoimage cropped around the image.
 
     :param config: pipeline configuration
     """
-    overwrite, bin_dir, settings = config.overwrite, config.asp_bin_dir, config.gcp
+    overwrite, bin_dir, threads, settings = config.overwrite, config.asp_bin_dir, config.threads, config.gcp
     gcp_gen_options = [
-        *settings.gcp_gen_options, "--inlier-threshold", str(round(settings.inlier_threshold_m / config.gsd))
+        *settings.gcp_gen_options, "--inlier-threshold", str(round(settings.inlier_threshold_m / config.gcp_res))
     ]
     ref_dem = config.path("init", "ref_dem")
     ortho = config.path("init", "ortho")
@@ -36,14 +37,24 @@ def run(config: PipelineConfig) -> None:
         ortho_crop = config.path("gcp", "ortho_crop", entity_id=entity_id)
         map_image = config.path("gcp", "map_image", entity_id=entity_id)
         gcp_file = config.path("gcp", "gcp", entity_id=entity_id)
+        coarse_map = config.path("gcp", "coarse_map_image", entity_id=entity_id)
 
         if not skip_existing(ortho_crop, overwrite):
             with atomic_output(ortho_crop) as tmp:
                 equalize_local_contrast(ortho, tmp, bounds[entity_id])
 
+        # gcp_gen goes back from the mapprojected image to the raw image through the camera and DEM named in its
+        # tags, which gdalwarp keeps: the GCPs are in pixels of the raw image, at sub_res
+        if config.gcp_res == config.gsd:
+            coarse_map = initial_maps[entity_id]
+        elif not skip_existing(coarse_map, overwrite):
+            with atomic_output(coarse_map) as tmp:
+                map_bounds = _expanded_bounds(initial_maps[entity_id], 0)
+                warp_to_bounds(initial_maps[entity_id], tmp, config.crs.to_string(), map_bounds, config.gcp_res)
+
         if not skip_existing(map_image, overwrite):
             with atomic_output(map_image) as tmp:
-                equalize_local_contrast(initial_maps[entity_id], tmp)
+                equalize_local_contrast(coarse_map, tmp)
 
         detections = []
         for detector, options in settings.detectors.items():
@@ -51,7 +62,7 @@ def run(config: PipelineConfig) -> None:
             detections.append(detection)
             if not skip_existing(detection.parent, overwrite):
                 with atomic_output(detection.parent) as tmp:
-                    gcp_gen(image, ortho_crop, map_image, ref_dem, tmp, [*gcp_gen_options, *options], bin_dir)
+                    gcp_gen(image, ortho_crop, map_image, ref_dem, tmp, [*gcp_gen_options, *options], bin_dir, threads)
 
         if not skip_existing(gcp_file, overwrite):
             with atomic_output(gcp_file) as tmp:

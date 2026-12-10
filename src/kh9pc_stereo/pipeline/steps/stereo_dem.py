@@ -37,7 +37,7 @@ def stereo_and_mosaic(
     :param cameras: path to the camera of each image, by entity id
     :param map_images: path to each image mapprojected onto the seed DEM with its camera, by entity id
     """
-    overwrite, bin_dir = config.overwrite, config.asp_bin_dir
+    overwrite, bin_dir, threads = config.overwrite, config.asp_bin_dir, config.threads
     seed_dem = config.path("init", "seed_ref_dem")
     masked_dem = config.path("init", "masked_ref_dem")
 
@@ -58,6 +58,7 @@ def stereo_and_mosaic(
                     tmp,
                     config.stereo.parallel_stereo_options,
                     bin_dir,
+                    threads,
                 )
 
         if not skip_existing(dems[pair_id].parent, overwrite):
@@ -93,14 +94,15 @@ def stereo_and_mosaic(
 
 def _grid_dem(config: PipelineConfig, point_cloud: Path, output_dir: Path) -> None:
     """Grid a point cloud into output_dir/run-DEM.tif, and its difference to the stable terrain reference."""
-    point2dem(
-        point_cloud, output_dir, config.crs.to_string(), config.dem_res, config.stereo.point2dem_options, config.asp_bin_dir
-    )
-    geodiff(output_dir / "run-DEM.tif", config.path("init", "masked_ref_dem"), output_dir / "run", config.asp_bin_dir)
+    bin_dir, threads = config.asp_bin_dir, config.threads
+    srs, options = config.crs.to_string(), config.stereo.point2dem_options
+    point2dem(point_cloud, output_dir, srs, config.dem_res, options, bin_dir, threads)
+    geodiff(output_dir / "run-DEM.tif", config.path("init", "masked_ref_dem"), output_dir / "run", bin_dir, threads)
 
 
 def _mosaic(config: PipelineConfig, dem_files: list[Path], output_dir: Path) -> None:
     """Mosaic DEMs into output_dir/run-DEM.tif, and its difference to the stable terrain reference."""
     output_dir.mkdir(parents=True)
-    dem_mosaic(dem_files, output_dir / "run-DEM.tif", config.asp_bin_dir)
-    geodiff(output_dir / "run-DEM.tif", config.path("init", "masked_ref_dem"), output_dir / "run", config.asp_bin_dir)
+    bin_dir, threads = config.asp_bin_dir, config.threads
+    dem_mosaic(dem_files, output_dir / "run-DEM.tif", bin_dir, threads)
+    geodiff(output_dir / "run-DEM.tif", config.path("init", "masked_ref_dem"), output_dir / "run", bin_dir, threads)

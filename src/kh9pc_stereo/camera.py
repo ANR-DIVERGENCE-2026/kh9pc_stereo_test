@@ -41,6 +41,7 @@ def cam_gen(
     dem_file: str | Path,
     output_file: str | Path,
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Fit an OpticalBar camera to an image from the corner coordinates embedded in it.
 
@@ -49,6 +50,7 @@ def cam_gen(
     :param dem_file: path to the DEM giving the corner heights
     :param output_file: path to the output camera
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     # The embedded corner GCPs are lon/lat in raw image traversal order (TL, TR, BR, BL),
     # which is what --lon-lat-values expects; this also handles the 180° forward/aft rotation
@@ -64,6 +66,7 @@ def cam_gen(
             "--lon-lat-values", lon_lat,
             "--reference-dem", dem_file,
             "--refine-camera",
+            "--threads", threads,
             "-o", output_file,
         ],
         bin_dir,

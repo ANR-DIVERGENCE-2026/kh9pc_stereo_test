@@ -64,6 +64,7 @@ def gcp_gen(
     output_dir: str | Path,
     options: Sequence[str] = (),
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Find GCPs for an image by matching its mapprojected version to an orthoimage, writing output_dir/run.gcp.
 
@@ -74,6 +75,7 @@ def gcp_gen(
     :param output_dir: path to the output directory, which also holds the intermediate files
     :param options: other gcp_gen options, such as the interest point detector
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     prefix = Path(output_dir) / "run"
     prefix.parent.mkdir(parents=True, exist_ok=True)
@@ -85,6 +87,7 @@ def gcp_gen(
             "--mapproj-image", mapproj_image,
             "--dem", dem_file,
             *options,
+            "--threads", threads,
             "--output-prefix", prefix,
             "-o", f"{prefix}.gcp",
         ],
@@ -105,6 +108,7 @@ def dem2gcp(
     output_file: str | Path,
     options: Sequence[str] = (),
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Create GCPs tying the dense stereo matches of a pair to a reference DEM, from the DEM to reference disparity.
 
@@ -119,6 +123,7 @@ def dem2gcp(
     :param output_file: path to the output GCP file
     :param options: other dem2gcp options
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     run(
         "dem2gcp",
@@ -132,6 +137,7 @@ def dem2gcp(
             "--right-camera", right_camera,
             "--match-file", match_file,
             *options,
+            "--threads", threads,
             "--output-gcp", output_file,
         ],
         bin_dir,

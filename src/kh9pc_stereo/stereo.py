@@ -13,6 +13,7 @@ def mapproject(
     res: float,
     output_file: str | Path,
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Mapproject an image onto a DEM with its camera.
 
@@ -22,8 +23,11 @@ def mapproject(
     :param res: output resolution, in units of the DEM projection
     :param output_file: path to the mapprojected image
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
-    run("mapproject", ["--tr", res, dem_file, image_file, camera_file, output_file], bin_dir)
+    # One process, so that the threads are all the tool uses
+    args = ["--processes", 1, "--threads", threads, "--tr", res, dem_file, image_file, camera_file, output_file]
+    run("mapproject", args, bin_dir)
     remove_logs(output_file)
 
 
@@ -36,6 +40,7 @@ def parallel_stereo(
     output_dir: str | Path,
     options: Sequence[str] = (),
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Correlate and triangulate a mapprojected stereo pair, writing everything under output_dir/run.
 
@@ -47,9 +52,12 @@ def parallel_stereo(
     :param output_dir: path to the output directory
     :param options: other parallel_stereo options
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     prefix = Path(output_dir) / "run"
-    run("parallel_stereo", [*options, left_map, right_map, left_camera, right_camera, prefix, map_dem], bin_dir)
+    images = [left_map, right_map, left_camera, right_camera]
+    args = [*_parallel_stereo_threads(threads), *options, *images, prefix, map_dem]
+    run("parallel_stereo", args, bin_dir)
     remove_logs(prefix)
 
 
@@ -59,6 +67,7 @@ def correlate(
     output_dir: str | Path,
     options: Sequence[str] = (),
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Compute the disparity between two images on the same grid, writing output_dir/run-F.tif.
 
@@ -67,9 +76,11 @@ def correlate(
     :param output_dir: path to the output directory
     :param options: other parallel_stereo options
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     prefix = Path(output_dir) / "run"
-    run("parallel_stereo", ["--correlator-mode", *options, left_image, right_image, prefix], bin_dir)
+    args = ["--correlator-mode", *_parallel_stereo_threads(threads), *options, left_image, right_image, prefix]
+    run("parallel_stereo", args, bin_dir)
     remove_logs(prefix)
 
 
@@ -80,6 +91,7 @@ def point2dem(
     res: float,
     options: Sequence[str] = (),
     bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Grid a point cloud into output_dir/run-DEM.tif.
 
@@ -89,14 +101,19 @@ def point2dem(
     :param res: resolution of the DEM, in units of `srs`
     :param options: other point2dem options
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     prefix = Path(output_dir) / "run"
-    run("point2dem", ["--t_srs", srs, "--tr", res, *options, "-o", prefix, point_cloud], bin_dir)
+    run("point2dem", ["--threads", threads, "--t_srs", srs, "--tr", res, *options, "-o", prefix, point_cloud], bin_dir)
     remove_logs(prefix)
 
 
 def geodiff(
-    dem_file: str | Path, ref_dem_file: str | Path, output_prefix: str | Path, bin_dir: str | Path | None = None
+    dem_file: str | Path,
+    ref_dem_file: str | Path,
+    output_prefix: str | Path,
+    bin_dir: str | Path | None = None,
+    threads: int = 0,
 ) -> None:
     """Subtract a reference DEM from a DEM, writing <output_prefix>-diff.tif.
 
@@ -104,18 +121,35 @@ def geodiff(
     :param ref_dem_file: path to the DEM to subtract, nodata where it should not be compared
     :param output_prefix: prefix of the output
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
-    run("geodiff", [dem_file, ref_dem_file, "-o", output_prefix], bin_dir)
+    run("geodiff", ["--threads", threads, dem_file, ref_dem_file, "-o", output_prefix], bin_dir)
     remove_logs(output_prefix)
     remove_logs(f"{output_prefix}-diff")
 
 
-def dem_mosaic(dem_files: Sequence[str | Path], output_file: str | Path, bin_dir: str | Path | None = None) -> None:
+def dem_mosaic(
+    dem_files: Sequence[str | Path],
+    output_file: str | Path,
+    bin_dir: str | Path | None = None,
+    threads: int = 0,
+) -> None:
     """Blend DEMs into one mosaic.
 
     :param dem_files: paths to the DEMs
     :param output_file: path to the mosaic
     :param bin_dir: directory of the ASP binaries; if None, those on the PATH
+    :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
-    run("dem_mosaic", [*dem_files, "-o", output_file], bin_dir)
+    run("dem_mosaic", ["--threads", threads, *dem_files, "-o", output_file], bin_dir)
     remove_logs(output_file)
+
+
+def _parallel_stereo_threads(threads: int) -> list[object]:
+    """Process and thread options of parallel_stereo for `threads` threads in all; none for 0, its defaults."""
+    if not threads:
+        return []
+    processes = max(1, threads // 4)
+    return [
+        "--processes", processes, "--threads-multiprocess", threads // processes, "--threads-singleprocess", threads
+    ]

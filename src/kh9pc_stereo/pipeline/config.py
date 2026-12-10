@@ -26,6 +26,10 @@ class _Section(BaseModel):
 class GcpSettings(_Section):
     """GCPs from matching each mapprojected image to an orthoimage with gcp_gen."""
 
+    # Pixel size at which gcp_gen matches the mapprojected images to the orthoimage (m), whatever sub_res, but
+    # never finer than the images. At 6 m, SIFT finds under 2 % of inliers; at 12 m, both detectors work and the
+    # GCPs, in pixels of the images, agree with those of sub16 within 1 px (docs/reports/2026-12-10_gcp_resolution.md)
+    res: float = 12
     # Around the footprints, above the error of the initial cameras (m)
     ortho_margin: float = 12000
     # Ground sigma of the GCPs in bundle_adjust (m)
@@ -110,6 +114,8 @@ class PipelineConfig(_Section):
     ortho_file: Path
     # Directory of the ASP binaries; those on the PATH if not given
     asp_bin_dir: DirectoryPath | None = None
+    # Threads of each ASP tool, set by the --threads option of the command line; 0 for every core of the machine
+    threads: int = 0
 
     sub_res: int = 16
     # Forward/aft pairs overlapping by more than this percentage of the forward image are processed in stereo
@@ -146,6 +152,11 @@ class PipelineConfig(_Section):
         """Ground sample distance of the downsampled images (m)."""
         # About 0.75 m at full resolution, per the ASP KH-9 example
         return 0.75 * self.sub_res
+
+    @property
+    def gcp_res(self) -> float:
+        """Pixel size of the GCP matching and of the orthoimage (m)."""
+        return max(self.gcp.res, self.gsd)
 
     @property
     def dem_res(self) -> float:
