@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from kh9pc_stereo.asp import remove_logs, run
+from kh9pc_stereo.asp import run
 
 
 def mapproject(
@@ -28,7 +28,6 @@ def mapproject(
     # One process, so that the threads are all the tool uses
     args = ["--processes", 1, "--threads", threads, "--tr", res, dem_file, image_file, camera_file, output_file]
     run("mapproject", args, bin_dir)
-    remove_logs(output_file)
 
 
 def parallel_stereo(
@@ -58,7 +57,6 @@ def parallel_stereo(
     images = [left_map, right_map, left_camera, right_camera]
     args = [*_parallel_stereo_threads(threads), *options, *images, prefix, map_dem]
     run("parallel_stereo", args, bin_dir)
-    remove_logs(prefix)
 
 
 def correlate(
@@ -81,7 +79,6 @@ def correlate(
     prefix = Path(output_dir) / "run"
     args = ["--correlator-mode", *_parallel_stereo_threads(threads), *options, left_image, right_image, prefix]
     run("parallel_stereo", args, bin_dir)
-    remove_logs(prefix)
 
 
 def point2dem(
@@ -105,7 +102,6 @@ def point2dem(
     """
     prefix = Path(output_dir) / "run"
     run("point2dem", ["--threads", threads, "--t_srs", srs, "--tr", res, *options, "-o", prefix, point_cloud], bin_dir)
-    remove_logs(prefix)
 
 
 def geodiff(
@@ -124,8 +120,6 @@ def geodiff(
     :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     run("geodiff", ["--threads", threads, dem_file, ref_dem_file, "-o", output_prefix], bin_dir)
-    remove_logs(output_prefix)
-    remove_logs(f"{output_prefix}-diff")
 
 
 def dem_mosaic(
@@ -142,7 +136,6 @@ def dem_mosaic(
     :param threads: threads of the tool; 0 for the ASP default, every core of the machine
     """
     run("dem_mosaic", ["--threads", threads, *dem_files, "-o", output_file], bin_dir)
-    remove_logs(output_file)
 
 
 def _parallel_stereo_threads(threads: int) -> list[object]:

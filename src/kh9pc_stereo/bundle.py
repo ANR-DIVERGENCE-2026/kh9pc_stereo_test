@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from kh9pc_stereo.asp import remove_logs, run
+from kh9pc_stereo.asp import run
 
 
 def bundle_adjust(
@@ -30,7 +30,6 @@ def bundle_adjust(
     prefix = Path(output_dir) / "run"
     args = [*image_files, *camera_files, *gcp_files, *options, "--threads", threads, "-o", prefix]
     run("bundle_adjust", args, bin_dir)
-    remove_logs(prefix)
 
 
 def link_matches(prefix: str | Path, matches: Mapping[tuple[str | Path, str | Path], str | Path]) -> None:

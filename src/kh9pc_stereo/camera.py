@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 
-from kh9pc_stereo.asp import remove_logs, run
+from kh9pc_stereo.asp import run
 
 
 def write_sample_tsai(output_file: str | Path, sub_res: int) -> None:
@@ -71,7 +71,6 @@ def cam_gen(
         ],
         bin_dir,
     )
-    remove_logs(output_file)
 
 
 def read_tsai(tsai_file: str | Path) -> dict[str, str]:

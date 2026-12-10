@@ -20,10 +20,3 @@ def run(tool: str, args: Sequence[object], bin_dir: str | Path | None = None) ->
     # The tools call other ASP binaries by name, e.g. parallel_stereo runs stereo_corr
     env = os.environ | {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
     run_command([Path(bin_dir) / tool, *args], env)
-
-
-def remove_logs(output_path: str | Path) -> None:
-    """Delete the log files an ASP tool wrote next to `output_path`, an output file or prefix."""
-    output_path = Path(output_path)
-    for log_file in output_path.parent.glob(f"{output_path.name}-log-*"):
-        log_file.unlink()

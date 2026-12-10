@@ -38,6 +38,9 @@ def atomic_output(path: str | Path) -> Iterator[Path]:
     if path.is_dir():
         shutil.rmtree(path)
     tmp.replace(path)
+    # ASP writes the logs of a single-file output beside it, as <output>-log-<time>.txt
+    for sibling in tmp.parent.glob(f"{tmp.name}-*"):
+        sibling.rename(path.with_name(path.name + sibling.name.removeprefix(tmp.name)))
 
 
 def _remove(path: Path) -> None:

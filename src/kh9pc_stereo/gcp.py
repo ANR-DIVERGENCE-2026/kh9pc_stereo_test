@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from kh9pc_stereo.asp import remove_logs, run
+from kh9pc_stereo.asp import run
 from kh9pc_stereo.evaluation import sample_dem
 
 # Columns of an ASP GCP file: id, lat, lon, height, their three sigmas, then for each image
@@ -93,7 +93,6 @@ def gcp_gen(
         ],
         bin_dir,
     )
-    remove_logs(prefix)
 
 
 def dem2gcp(
@@ -142,4 +141,3 @@ def dem2gcp(
         ],
         bin_dir,
     )
-    remove_logs(output_file)
