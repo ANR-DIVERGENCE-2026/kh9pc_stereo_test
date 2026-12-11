@@ -16,6 +16,10 @@ from rasterio.crs import CRS
 from rasterio.warp import transform
 from xdem import DEM
 
+from kh9pc_stereo.bundle import read_gcp_report, read_pointmap
+from kh9pc_stereo.evaluation import sample_dem
+from kh9pc_stereo.matches import ip_positions, read_match_file
+
 
 def save_figure(fig: Figure, output_file: str | Path) -> None:
     """Save a figure and close it."""
@@ -50,6 +54,71 @@ def orthos_figure(ortho_files: Sequence[str | Path], title: str, alpha: float = 
     """
     fig, ax = plt.subplots(figsize=(12, 6))
     plot_orthos_on_satellite_ax(ax, list(ortho_files), title, alpha=alpha)
+    return fig
+
+
+def bundle_adjust_figure(ba_prefix: str | Path, ref_dem_file: str | Path, crs: CRS, title: str) -> Figure:
+    """Create the figure of the final residuals of a bundle adjustment, mapped point by point.
+
+    Panels: reprojection error of the tie points, reprojection error of the GCPs against their input position,
+    and height of the tie points minus the reference DEM.
+
+    :param ba_prefix: output prefix of bundle_adjust
+    :param ref_dem_file: path to the reference DEM, nodata where it should not be compared
+    :param crs: projection of the maps
+    :param title: title of the figure
+    :return: the figure
+    """
+    points = read_pointmap(f"{ba_prefix}-final_residuals_pointmap.csv")
+    ties = points[points["kind"] != "GCP"]
+    gcps = read_gcp_report(f"{ba_prefix}-gcp-report.csv")
+    heights = sample_dem(ref_dem_file, ties["lon"], ties["lat"])
+
+    fig, axes = plt.subplots(3, 1, figsize=(12, 10), sharex=True, sharey=True, layout="constrained")
+    x, y = transform("EPSG:4326", crs, ties["lon"], ties["lat"])
+    plot_points_on_ax(axes[0], x, y, ties["residual_px"], "Reprojection error (pixels)", "Tie points, reprojection error (pixels)")
+    plot_points_on_ax(
+        axes[2], x, y, ties["height"].to_numpy() - heights, "Height difference (m)", "Tie points - reference DEM on stable terrain (m)",
+        diverging=True,
+    )
+    x, y = transform("EPSG:4326", crs, gcps["lon"], gcps["lat"])
+    plot_points_on_ax(
+        axes[1], x, y, gcps["reproj_input_px"], "Reprojection error (pixels)",
+        "GCPs, reprojection error to their input position (pixels)",
+    )
+    fig.suptitle(title)
+    return fig
+
+
+def matches_figure(
+    map_match_file: str | Path,
+    raw_match_file: str | Path,
+    filtered_match_file: str | Path,
+    left_map: str | Path,
+    right_map: str | Path,
+    title: str,
+) -> Figure:
+    """Create a map of the matches of an image pair, kept or removed by `matches.filter_matches_on_ground`.
+
+    :param map_match_file: path to the matches between the mapprojected images
+    :param raw_match_file: path to the same matches between the raw images
+    :param filtered_match_file: path to the filtered raw matches
+    :param left_map: path to the mapprojected left image
+    :param right_map: path to the mapprojected right image
+    :param title: title of the figure
+    :return: the figure
+    """
+    # The filter copies the raw records it keeps byte for byte, and keeps the order of the mapprojected ones
+    kept_records = set(read_match_file(filtered_match_file)[0])
+    keep = np.array([record in kept_records for record in read_match_file(raw_match_file)[0]], dtype=bool)
+    with rasterio.open(left_map) as src:
+        x, y = src.transform * ip_positions(read_match_file(map_match_file)[0]).T
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+    plot_orthos_on_satellite_ax(ax, [left_map, right_map], title)
+    ax.scatter(x[keep], y[keep], s=2, color="C0", label=f"kept ({keep.sum()})")
+    ax.scatter(x[~keep], y[~keep], s=2, color="C1", label=f"removed ({(~keep).sum()})")
+    ax.legend(markerscale=4)
     return fig
 
 
@@ -194,6 +263,37 @@ def plot_gcps_on_ax(
 
     title = Path(gcp_file).name if title is None else title
     ax.set_title(f"{title}\n{len(x)} GCPs")
+
+
+def plot_points_on_ax(
+    ax: Axes,
+    x: np.ndarray,
+    y: np.ndarray,
+    values: np.ndarray,
+    label: str,
+    title: str,
+    diverging: bool = False,
+) -> None:
+    """Plot points colored by a value, with its median and NMAD (diverging) or 95th percentile in the title.
+
+    Non-finite values are not drawn; a diverging scale is centered on zero.
+    """
+    values = np.ma.masked_invalid(values).filled(np.nan)
+    valid = np.isfinite(values)
+    # Largest values on top, so that a few outliers are not hidden under the bulk of the points
+    order = np.argsort(np.abs(values[valid]))
+    x, y, values = np.asarray(x)[valid][order], np.asarray(y)[valid][order], values[valid][order]
+
+    if diverging:
+        vmax = np.percentile(np.abs(values), 95)
+        points = ax.scatter(x, y, c=values, s=1, cmap="RdBu", vmin=-vmax, vmax=vmax)
+        title += f"\n{values.size} points, median {np.median(values):.2f}, NMAD {nmad(values):.2f}"
+    else:
+        points = ax.scatter(x, y, c=values, s=1, cmap="viridis", vmin=0, vmax=np.percentile(values, 95))
+        title += f"\n{values.size} points, median {np.median(values):.2f}, 95th percentile {np.percentile(values, 95):.2f}"
+    ax.figure.colorbar(points, ax=ax, label=label, extend="both" if diverging else "max")
+    ax.set_aspect("equal")
+    ax.set_title(title)
 
 
 def plot_ddem_profile_on_ax(ax: Axes, ddem_file: str | Path, title: str | None = None, bins: int = 100) -> None:

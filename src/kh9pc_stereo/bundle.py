@@ -60,6 +60,18 @@ def read_camera_offsets(offsets_file: str | Path) -> pd.DataFrame:
     return offsets
 
 
+def read_gcp_report(report_file: str | Path) -> pd.DataFrame:
+    """Read a gcp-report.csv file, one row per GCP.
+
+    Columns: lon, lat, ground_offset_m, height_offset_m, height_offset_signed_m (move of the GCP during the
+    adjustment), reproj_opt_px (reprojection error against the moved GCP) and reproj_input_px (against the input GCP).
+    """
+    names = [
+        "lon", "lat", "ground_offset_m", "height_offset_m", "height_offset_signed_m", "reproj_opt_px", "reproj_input_px"
+    ]
+    return pd.read_csv(report_file, comment="#", names=names, skipinitialspace=True)
+
+
 def read_pointmap(pointmap_file: str | Path) -> pd.DataFrame:
     """Read a residuals_pointmap.csv file, one row per triangulated point.
 

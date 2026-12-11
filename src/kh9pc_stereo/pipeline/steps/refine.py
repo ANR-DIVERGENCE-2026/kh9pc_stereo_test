@@ -6,6 +6,7 @@ from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import dem2gcp, merge_gcp_files
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.pipeline.steps.stereo_dem import stereo_and_mosaic
+from kh9pc_stereo.plotting import bundle_adjust_figure, save_figure
 from kh9pc_stereo.raster import hillshade, mask_where, warp_to_grid
 from kh9pc_stereo.stereo import correlate, mapproject
 
@@ -117,6 +118,12 @@ def run(config: PipelineConfig) -> None:
     if not skip_existing(summary, overwrite):
         with atomic_output(summary) as tmp:
             camera_summary(ba_dir / "run", cameras).to_csv(tmp)
+
+    residuals_plot = config.path("refine", "residuals_plot")
+    if not skip_existing(residuals_plot, overwrite):
+        title = f"Final residuals of the refine bundle adjustment (sub{config.sub_res})"
+        with atomic_output(residuals_plot) as tmp:
+            save_figure(bundle_adjust_figure(ba_dir / "run", masked_dem, config.crs, title), tmp)
 
     map_images = {e: config.path("refine", "map_image", entity_id=e) for e in ids}
     for e in ids:

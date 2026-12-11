@@ -8,7 +8,7 @@ from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import read_gcp
 from kh9pc_stereo.matches import filter_matches_on_ground
 from kh9pc_stereo.pipeline.config import PipelineConfig
-from kh9pc_stereo.plotting import orthos_figure, save_figure
+from kh9pc_stereo.plotting import bundle_adjust_figure, matches_figure, orthos_figure, save_figure
 from kh9pc_stereo.scenes import find_overlapping_pairs
 from kh9pc_stereo.stereo import mapproject
 
@@ -71,6 +71,18 @@ def run(config: PipelineConfig) -> None:
                 )
             pd.DataFrame.from_dict(stats, orient="index").to_csv(tmp / "stats.csv")
 
+    for map_match in sorted(match_dir.glob("run-*.map__*.map.match")):
+        left, right = map_match.name.removeprefix("run-").removesuffix(".map.match").split(".map__")
+        match_plot = config.path("bundle-adjust", "match_plot", left_id=left, right_id=right)
+        if not skip_existing(match_plot, overwrite):
+            name = f"run-{left}__{right}.match"
+            title = f"{left}__{right} matches on the initial orthoimages, filtered on the ground"
+            with atomic_output(match_plot) as tmp:
+                fig = matches_figure(
+                    map_match, match_dir / name, filtered_dir / name, initial_maps[left], initial_maps[right], title
+                )
+                save_figure(fig, tmp)
+
     if not skip_existing(ba_dir, overwrite):
         # An image without GCPs is still adjusted, from its tie points
         gcps = [f for f in (config.path("gcp", "gcp", entity_id=e) for e in ids) if read_gcp(f)]
@@ -98,6 +110,12 @@ def run(config: PipelineConfig) -> None:
         if not skip_existing(map_image, overwrite):
             with atomic_output(map_image) as tmp:
                 mapproject(images[e], cameras[e], seed_dem, config.gsd, tmp, bin_dir, threads)
+
+    residuals_plot = config.path("bundle-adjust", "residuals_plot")
+    if not skip_existing(residuals_plot, overwrite):
+        title = f"Final residuals of the bundle adjustment (sub{config.sub_res})"
+        with atomic_output(residuals_plot) as tmp:
+            save_figure(bundle_adjust_figure(ba_dir / "run", config.path("init", "masked_ref_dem"), config.crs, title), tmp)
 
     if not skip_existing(summary, overwrite):
         with atomic_output(summary) as tmp:

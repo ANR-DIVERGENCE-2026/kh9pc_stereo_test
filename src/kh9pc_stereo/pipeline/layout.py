@@ -55,6 +55,8 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "pair_check": "03_bundle_adjust/pair_checks/{pair_id}",
         "pair_checks": "03_bundle_adjust/pair_checks.csv",
         "pair_plot": "03_bundle_adjust/plots/{pair_id}.png",
+        "residuals_plot": "03_bundle_adjust/plots/residuals.png",
+        "match_plot": "03_bundle_adjust/plots/matches/{left_id}__{right_id}.png",
     },
     "stereo-dem": _stereo_outputs("04_stereo_dem"),
     "refine": {
@@ -69,6 +71,7 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "overlap_list": "05_refine/overlap_list.txt",
         "camera": "05_refine/ba/run-run-{entity_id}.tsai",
         "camera_summary": "05_refine/cameras.csv",
+        "residuals_plot": "05_refine/plots/residuals.png",
         "map_image": "05_refine/map/{entity_id}.map.tif",
         **_stereo_outputs("05_refine"),
     },
