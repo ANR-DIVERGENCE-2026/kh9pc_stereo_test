@@ -62,6 +62,8 @@ Existing outputs are skipped unless `--overwrite` is given. Each output is writt
 
 Every command run (ASP and GDAL) is logged. It is also appended, with its start time, to `commands.sh` in the output directory: one section per run, starting with the `kh9pc-stereo` command and the ASP version used. The commands there show the temporary (`.tmp-…`) names of the outputs, which are renamed afterwards. Processing done in Python (DEM cropping and blurring, masking, contrast equalization, figures) does not appear there.
 
+The resources of each command go to `resources.jsonl` beside `commands.sh`, one JSON line per command: wall and CPU time (s), and peak resident memory summed over all its processes (GB, polled every second). Each run starts with a `session` record: host, cores and memory, Slurm job and allocation, steps, full configuration and raw image sizes in pixels. Records carry the id of their session, since several jobs may append to the same file. They are meant to size the Slurm requests (`--mem`, `--time`) from the number and size of the images, `sub_res` and the options.
+
 ### Projects of several strips
 
 A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc-prepare-strips` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own:

@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 import click
+import rasterio
 
 from kh9pc_stereo.pipeline import project
 from kh9pc_stereo.pipeline.config import PipelineConfig
@@ -38,10 +39,19 @@ def main(config_file: Path, steps: tuple[int, ...], overwrite: bool, threads: in
     header += f" --threads {threads}\n" if threads else "\n"
     if config.asp_bin_dir is not None:
         header += f"export PATH={shlex.quote(str(config.asp_bin_dir))}:$PATH\n"
-    log_commands_to(config.output_dir / "commands.sh", header)
+    log_commands_to(config.output_dir / "commands.sh", header, _run_context(config, steps))
 
     for step in steps:
         STEPS[step].run(config)
+
+
+def _run_context(config: PipelineConfig, steps: list[int]) -> dict:
+    """Steps, configuration and raw image sizes (width, height in pixels) of a run, for resources.jsonl."""
+    image_sizes = {}
+    for entity_id in config.entity_ids:
+        with rasterio.open(config.images_dir / f"{entity_id}.tif") as src:
+            image_sizes[entity_id] = [src.width, src.height]
+    return {"steps": steps, "config": config.model_dump(mode="json"), "image_sizes": image_sizes}
 
 
 @click.command()

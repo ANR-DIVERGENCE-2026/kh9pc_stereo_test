@@ -17,6 +17,7 @@ dependencies = [
     "matplotlib",
     "numpy",
     "pandas",
+    "psutil",
     "pydantic>=2",
     "pyproj",
     "rasterio",

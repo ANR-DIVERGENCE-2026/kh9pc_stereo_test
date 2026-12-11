@@ -13,6 +13,8 @@ dependencies:
   - numpy
   - pandas
   - pip
+  # Peak memory of the commands, summed over their processes (shell.run_command)
+  - psutil
   - pydantic>=2
   - pyproj
   - rasterio
