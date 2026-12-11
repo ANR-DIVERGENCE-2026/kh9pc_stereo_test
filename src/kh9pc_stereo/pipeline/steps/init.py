@@ -1,4 +1,4 @@
-"""Step 0: stereo pairs, reference DEMs, orthoimage and downsampled images."""
+"""Step 0: overlapping image pairs, reference DEMs, orthoimage and downsampled images."""
 
 from pathlib import Path
 
@@ -13,10 +13,11 @@ from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import plot_dem_on_ax, save_figure
 from kh9pc_stereo.raster import downsample, mask_where, warp_to_bounds
 from kh9pc_stereo.reference import crop_dem_to_geometries, make_seed_dem
+from kh9pc_stereo.scenes import find_overlapping_pairs
 
 
 def run(config: PipelineConfig) -> None:
-    """Select the stereo pairs, prepare the reference DEMs and the orthoimage, and downsample the images.
+    """List the overlapping image pairs, prepare the reference DEMs and the orthoimage, and downsample the images.
 
     The orthoimage is averaged to the UTM zone of the footprints and the GCP resolution.
 
@@ -32,7 +33,7 @@ def run(config: PipelineConfig) -> None:
 
     if not skip_existing(pairs_file, overwrite):
         with atomic_output(pairs_file) as tmp:
-            config.pairs.to_file(tmp)
+            find_overlapping_pairs(config.footprints).to_file(tmp)
 
     # The footprints come from approximate corner coordinates
     area = config.footprints.to_crs(config.crs).buffer(config.ref_margin)

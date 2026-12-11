@@ -13,9 +13,9 @@ def strip_letter(entity_id: str) -> str:
     return entity_id[-4]
 
 
-def pair_id(forward_id: str, aft_id: str) -> str:
-    """Identifier of a stereo pair: the forward id, then the aft id without the mission prefix they share."""
-    return f"{forward_id}_{aft_id.removeprefix(forward_id[:-4])}"
+def pair_id(first_id: str, second_id: str) -> str:
+    """Identifier of a pair: the first id, then the second one without the mission prefix they share."""
+    return f"{first_id}_{second_id.removeprefix(first_id[:-4])}"
 
 
 def read_footprints(metadata_file: str | Path, entity_ids: Sequence[str]) -> gpd.GeoDataFrame:
@@ -28,44 +28,25 @@ def read_footprints(metadata_file: str | Path, entity_ids: Sequence[str]) -> gpd
     return gpd.read_file(metadata_file).set_index("entity_id").loc[list(entity_ids)]
 
 
-def find_overlapping_pairs(footprints: gpd.GeoDataFrame, min_overlap: float) -> gpd.GeoDataFrame:
-    """Find the scene pairs whose footprints overlap, whatever their strip.
+def find_overlapping_pairs(footprints: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Find all the scene pairs whose footprints intersect, whatever their strip.
 
-    :param footprints: scene footprints, indexed by entity id
-    :param min_overlap: minimum overlap, in percent of the area of the "left" scene
-    :return: one row per pair, with "left", "right", "overlap_percent" and their intersection as geometry, in UTM
+    :param footprints: scene footprints, indexed by entity id; the "left" scene of a pair comes first in this order,
+        so forward first when the forward scenes are
+    :return: one row per pair, indexed by pair id, with "left", "right", "overlap_percent" (in percent of the area
+        of the left scene) and their intersection as geometry, in UTM
     """
     geoms = footprints.geometry.to_crs(footprints.estimate_utm_crs())
-    pairs = _overlaps(geoms, geoms)
-    pairs = pairs[pairs["left"] < pairs["right"]]
-    return pairs[pairs["overlap_percent"] > min_overlap]
-
-
-def find_stereo_pairs(footprints: gpd.GeoDataFrame, min_overlap: float) -> gpd.GeoDataFrame:
-    """Find the forward/aft scene pairs that overlap enough for stereo.
-
-    :param footprints: scene footprints, indexed by entity id
-    :param min_overlap: minimum overlap, in percent of the area of the forward scene
-    :return: one row per pair, indexed by pair id, with "forward", "aft", "overlap_percent" and their
-        intersection as geometry, in UTM
-    """
-    geoms = footprints.geometry.to_crs(footprints.estimate_utm_crs())
-    is_forward = geoms.index.map(strip_letter) == "F"
-    pairs = _overlaps(geoms[is_forward], geoms[~is_forward]).rename(columns={"left": "forward", "right": "aft"})
-    pairs.index = pd.Index([pair_id(f, a) for f, a in zip(pairs["forward"], pairs["aft"])], name="pair_id")
-    return pairs[pairs["overlap_percent"] > min_overlap]
-
-
-def _overlaps(left: gpd.GeoSeries, right: gpd.GeoSeries) -> gpd.GeoDataFrame:
-    """Intersecting (left, right) footprints, with their overlap in percent of the left footprint area."""
-    i, j = right.sindex.query(left, predicate="intersects")
-    intersection = left.iloc[i].intersection(right.iloc[j], align=False).values
+    i, j = geoms.sindex.query(geoms, predicate="intersects")
+    i, j = i[i < j], j[i < j]
+    intersection = geoms.iloc[i].intersection(geoms.iloc[j], align=False).values
     return gpd.GeoDataFrame(
         {
-            "left": left.index[i],
-            "right": right.index[j],
-            "overlap_percent": 100 * intersection.area / left.iloc[i].area.values,
+            "left": geoms.index[i],
+            "right": geoms.index[j],
+            "overlap_percent": 100 * intersection.area / geoms.iloc[i].area.values,
         },
+        index=pd.Index([pair_id(left, right) for left, right in zip(geoms.index[i], geoms.index[j])], name="pair_id"),
         geometry=intersection,
-        crs=left.crs,
-    )
+        crs=geoms.crs,
+    ).sort_index()

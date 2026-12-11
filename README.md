@@ -42,7 +42,7 @@ kh9pc-stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of eac
 
 | Step | Content |
 |---|---|
-| 0 `init` | forward/aft pairs (overlap > 40 %), reference DEM cropped, blurred ("seed") and masked; orthoimage averaged to the GCP resolution (`gcp.res`, 12 m); downsampled images |
+| 0 `init` | every pair of overlapping images (`pairs.geojson`, filtered by the later steps), reference DEM cropped, blurred ("seed") and masked; orthoimage averaged to the GCP resolution (`gcp.res`, 12 m); downsampled images |
 | 1 `camera-init` | initial OpticalBar cameras from the image corners (`cam_gen`), mapprojection |
 | 2 `gcp` | mapprojected images averaged to the GCP resolution, local contrast equalization, `gcp_gen` with OBALoG and SIFT merged; GCPs in pixels of the images |
 | 3 `bundle-adjust` | joint adjustment of the whole strip; summary per image and quick measure per pair |

@@ -2,8 +2,8 @@
 # The tool options keep the defaults of kh9pc_stereo.pipeline.config, the current recipe.
 
 output_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub16"
-# ASP 3.8 build of 2 December 2026: the recipe fails with 3.7.0
-asp_bin_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/stereo_test/tools/asp38/bin"
+# ASP 3.8 daily build of 11 December 2026 (the recipe needs a build of 2 December 2026 or later: it fails with 3.7.0)
+asp_bin_dir = "/home/godinlu/StereoPipeline-3.8.0-alpha-2026-12-11-x86_64-Linux/bin"
 
 images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preprocessed/final"
 scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"

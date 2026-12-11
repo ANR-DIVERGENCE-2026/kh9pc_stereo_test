@@ -9,7 +9,6 @@ from kh9pc_stereo.gcp import read_gcp
 from kh9pc_stereo.matches import filter_matches_on_ground
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import bundle_adjust_figure, matches_figure, orthos_figure, save_figure
-from kh9pc_stereo.scenes import find_overlapping_pairs
 from kh9pc_stereo.stereo import mapproject
 
 
@@ -36,7 +35,7 @@ def run(config: PipelineConfig) -> None:
     seed_dem = config.path("init", "seed_ref_dem")
 
     if not skip_existing(overlap_list, overwrite):
-        overlaps = find_overlapping_pairs(config.footprints, config.bundle_adjust.match_min_overlap)
+        overlaps = config.pairs[config.pairs["overlap_percent"] > config.bundle_adjust.match_min_overlap]
         with atomic_output(overlap_list) as tmp:
             tmp.write_text("".join(f"{images[l]} {images[r]}\n" for l, r in zip(overlaps["left"], overlaps["right"])))
 

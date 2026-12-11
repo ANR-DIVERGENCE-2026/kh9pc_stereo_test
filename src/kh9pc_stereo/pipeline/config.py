@@ -14,7 +14,7 @@ from pyproj import CRS
 from shapely.geometry.base import BaseGeometry
 
 from kh9pc_stereo.pipeline.layout import OUTPUTS, Step
-from kh9pc_stereo.scenes import find_stereo_pairs, read_footprints, strip_letter
+from kh9pc_stereo.scenes import read_footprints, strip_letter
 
 
 class _Section(BaseModel):
@@ -48,7 +48,7 @@ class GcpSettings(_Section):
 class BundleAdjustSettings(_Section):
     """Joint adjustment of all the cameras of the strip."""
 
-    # Image pairs overlapping by more than this percentage are matched
+    # Image pairs overlapping by more than this percentage of their first image are matched
     match_min_overlap: float = 20
     # Matching runs on its own so that the matches can be filtered on the ground before the adjustment
     match_options: list[str] = ["--ip-per-image", "100000", "--ip-inlier-factor", "1000"]
@@ -180,13 +180,19 @@ class PipelineConfig(_Section):
 
     @cached_property
     def pairs(self) -> gpd.GeoDataFrame:
-        """Stereo pairs, indexed by pair id, with their forward and aft entity ids."""
-        return find_stereo_pairs(self.footprints, self.pair_min_overlap)
+        """All the overlapping image pairs, read from the pairs file of step 0, indexed by pair id."""
+        return gpd.read_file(self.path("init", "pairs")).set_index("pair_id")
 
     @cached_property
     def pair_images(self) -> dict[str, tuple[str, str]]:
-        """The (forward, aft) entity ids of each stereo pair, by pair id."""
-        return dict(zip(self.pairs.index, zip(self.pairs["forward"], self.pairs["aft"])))
+        """The (forward, aft) entity ids of each stereo pair, by pair id: forward/aft pairs over `pair_min_overlap`."""
+        # The left image of a pair comes first in entity_ids, so a forward/aft pair has the forward one on the left
+        stereo = self.pairs[
+            (self.pairs["left"].map(strip_letter) == "F")
+            & (self.pairs["right"].map(strip_letter) == "A")
+            & (self.pairs["overlap_percent"] > self.pair_min_overlap)
+        ]
+        return dict(zip(stereo.index, zip(stereo["left"], stereo["right"])))
 
     @cached_property
     def stereo_area(self) -> BaseGeometry:
