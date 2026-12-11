@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from kh9pc_stereo.pipeline import project
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.pipeline.steps import bundle_adjust, camera_init, gcp, init, refine, stereo_dem
 from kh9pc_stereo.reference import download_esri_ortho
@@ -55,6 +56,19 @@ def esri_ortho(config_file: Path, res: float | None) -> None:
     config = PipelineConfig.from_toml(config_file)
     config.ortho_file.parent.mkdir(parents=True, exist_ok=True)
     download_esri_ortho(config.ortho_file, config.ortho_bounds, config.crs.to_string(), res or config.gcp_res)
+
+
+@click.command()
+@click.argument("project_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--overwrite", is_flag=True, help="Rewrite the strip configurations that already exist.")
+def prepare_strips(project_file: Path, overwrite: bool) -> None:
+    """Group the scenes of the project PROJECT_FILE into strips and write a configuration per strip.
+
+    The strips are listed in <output_dir>/strips.gpkg; each is then run on its own with
+    kh9pc-stereo <output_dir>/<strip_id>/strip.toml.
+    """
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    project.prepare_strips(project_file, overwrite)
 
 
 if __name__ == "__main__":

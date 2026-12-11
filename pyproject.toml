@@ -23,9 +23,11 @@ dependencies = [
     "scipy",
     "shapely",
     "tabulate",
+    "tomlkit",
     "xdem",
 ]
 
 [project.scripts]
 kh9pc-stereo = "kh9pc_stereo.pipeline.cli:main"
 kh9pc-esri-ortho = "kh9pc_stereo.pipeline.cli:esri_ortho"
+kh9pc-prepare-strips = "kh9pc_stereo.pipeline.cli:prepare_strips"

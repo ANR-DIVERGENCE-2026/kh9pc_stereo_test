@@ -4,7 +4,7 @@ from kh9pc_stereo.camera import cam_gen, write_sample_tsai
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import orthos_figure, save_figure
-from kh9pc_stereo.scenes import strip_letter
+from kh9pc_stereo.scenes import camera_letter
 from kh9pc_stereo.stereo import mapproject
 
 
@@ -35,14 +35,14 @@ def run(config: PipelineConfig) -> None:
             with atomic_output(map_image) as tmp:
                 mapproject(image, camera, seed_dem, config.gsd, tmp, bin_dir, threads)
 
-    for strip, name in [("F", "Forward"), ("A", "Aft")]:
-        strip_plot = config.path("camera-init", "strip_plot", strip=strip)
-        if not skip_existing(strip_plot, overwrite):
+    for camera, name in [("F", "Forward"), ("A", "Aft")]:
+        camera_plot = config.path("camera-init", "camera_plot", camera=camera)
+        if not skip_existing(camera_plot, overwrite):
             map_images = [
                 config.path("camera-init", "map_image", entity_id=e)
                 for e in config.entity_ids
-                if strip_letter(e) == strip
+                if camera_letter(e) == camera
             ]
-            title = f"{name} strip orthoimages (initial cameras, sub{config.sub_res})"
-            with atomic_output(strip_plot) as tmp:
+            title = f"{name} camera orthoimages (initial cameras, sub{config.sub_res})"
+            with atomic_output(camera_plot) as tmp:
                 save_figure(orthos_figure(map_images, title, alpha=1), tmp)

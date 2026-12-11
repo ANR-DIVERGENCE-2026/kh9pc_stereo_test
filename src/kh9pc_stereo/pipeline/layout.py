@@ -34,7 +34,7 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "sample_tsai": "01_camera_init/sample.tsai",
         "camera": "01_camera_init/cameras/{entity_id}.tsai",
         "map_image": "01_camera_init/map/{entity_id}.map.tif",
-        "strip_plot": "01_camera_init/plots/{strip}_strip.png",
+        "camera_plot": "01_camera_init/plots/{camera}.png",
     },
     "gcp": {
         "ortho_crop": "02_gcp/inputs/{entity_id}_ortho.tif",

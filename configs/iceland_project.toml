@@ -1,0 +1,13 @@
+# Iceland project, pass D3C1216-200533: a strip configuration without its scenes, from which kh9pc-prepare-strips
+# writes <output_dir>/<strip_id>/strip.toml for each strip of the scenes that have an image in images_dir.
+# Each strip configuration is then run with kh9pc-stereo, and can be edited on its own.
+
+output_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/project"
+# ASP 3.8 daily build of 11 December 2026 (the recipe needs a build of 2 December 2026 or later: it fails with 3.7.0)
+asp_bin_dir = "/home/godinlu/StereoPipeline-3.8.0-alpha-2026-12-11-x86_64-Linux/bin"
+
+images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preprocessed/final"
+scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"
+ref_dem_file = "/mnt/summer/USERS/DEHECQA/KH9_MC_global/data/aux/GLODEM/dem_GLODEM_Iceland_30m_epsg3413.tif"
+unstable_mask_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/unstable_mask.tif"
+# Without ortho_file, each strip expects its own <strip dir>/esri_ortho.tif, from kh9pc-esri-ortho <strip.toml>

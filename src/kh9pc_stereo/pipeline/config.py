@@ -14,7 +14,7 @@ from pyproj import CRS
 from shapely.geometry.base import BaseGeometry
 
 from kh9pc_stereo.pipeline.layout import OUTPUTS, Step
-from kh9pc_stereo.scenes import read_footprints, strip_letter
+from kh9pc_stereo.scenes import camera_letter, pass_id, read_footprints, sort_forward_first, stereo_pairs
 
 
 class _Section(BaseModel):
@@ -101,11 +101,12 @@ class RefineSettings(_Section):
 
 
 class PipelineConfig(_Section):
-    """Inputs, settings and output directory of one run of the pipeline."""
+    """Inputs, settings and output directory of one run of the pipeline, on one strip."""
 
     output_dir: Path
     images_dir: DirectoryPath
     scenes_metadata_file: FilePath
+    # Scenes of one pass (see scenes.find_strips)
     entity_ids: list[str]
     ref_dem_file: FilePath
     unstable_mask_file: FilePath
@@ -142,10 +143,12 @@ class PipelineConfig(_Section):
 
     @field_validator("entity_ids")
     @classmethod
-    def _forward_first(cls, entity_ids: list[str]) -> list[str]:
-        """Sort the forward images first."""
+    def _one_pass_forward_first(cls, entity_ids: list[str]) -> list[str]:
+        """Check that the images come from one pass, and sort the forward ones first."""
+        if len(passes := {pass_id(e) for e in entity_ids}) > 1:
+            raise ValueError(f"one strip per configuration, but the images come from {', '.join(sorted(passes))}")
         # ASP names the match file of an image pair after the order of the images it was given
-        return sorted(entity_ids, key=lambda e: (strip_letter(e) != "F", e))
+        return sort_forward_first(entity_ids)
 
     @property
     def gsd(self) -> float:
@@ -186,19 +189,14 @@ class PipelineConfig(_Section):
     @cached_property
     def pair_images(self) -> dict[str, tuple[str, str]]:
         """The (forward, aft) entity ids of each stereo pair, by pair id: forward/aft pairs over `pair_min_overlap`."""
-        # The left image of a pair comes first in entity_ids, so a forward/aft pair has the forward one on the left
-        stereo = self.pairs[
-            (self.pairs["left"].map(strip_letter) == "F")
-            & (self.pairs["right"].map(strip_letter) == "A")
-            & (self.pairs["overlap_percent"] > self.pair_min_overlap)
-        ]
+        stereo = stereo_pairs(self.pairs, self.pair_min_overlap)
         return dict(zip(stereo.index, zip(stereo["left"], stereo["right"])))
 
     @cached_property
     def stereo_area(self) -> BaseGeometry:
         """Area seen by both forward and aft images, in `crs`."""
         footprints = self.footprints.to_crs(self.crs)
-        letters = footprints.index.map(strip_letter)
+        letters = footprints.index.map(camera_letter)
         return footprints[letters == "F"].union_all().intersection(footprints[letters == "A"].union_all())
 
     def path(self, step: Step, name: str, **wildcards: str) -> Path:

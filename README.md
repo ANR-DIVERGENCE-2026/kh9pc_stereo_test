@@ -62,6 +62,19 @@ Existing outputs are skipped unless `--overwrite` is given. Each output is writt
 
 Every command run (ASP and GDAL) is logged. It is also appended, with its start time, to `commands.sh` in the output directory: one section per run, starting with the `kh9pc-stereo` command and the ASP version used. The commands there show the temporary (`.tmp-…`) names of the outputs, which are renamed afterwards. Processing done in Python (DEM cropping and blurring, masking, contrast equalization, figures) does not appear there.
 
+### Projects of several strips
+
+A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc-prepare-strips` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own:
+
+```bash
+kh9pc-prepare-strips configs/iceland_project.toml               # existing strip.toml are kept
+kh9pc-prepare-strips configs/iceland_project.toml --overwrite   # rewrite them
+kh9pc-esri-ortho <output_dir>/strip_D3C1216-200533_014-016/strip.toml
+kh9pc-stereo <output_dir>/strip_D3C1216-200533_014-016/strip.toml
+```
+
+A strip holds scenes of one pass (`entity_id[:-4]`) that belong to a forward/aft stereo pair (overlap > `pair_min_overlap`), linked by overlaps over `bundle_adjust.match_min_overlap`, whatever the camera: a missing scene splits a pass only when nothing links the two sides anymore. `<output_dir>/strips.gpkg` lists the strips (layer `strips`) and the scenes left out with the reason (layer `excluded`: `no image` or `no stereo pair`). Each strip gets `<output_dir>/<strip_id>/strip.toml`, a copy of the project configuration (comments included) with its scenes and output directory: edit it to tune that strip only. Without `ortho_file` in the project, each strip expects its own `esri_ortho.tif` in its directory.
+
 ## Test campaigns
 
 See `experiments/README.md`.

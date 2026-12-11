@@ -19,6 +19,7 @@ The README documents the install (`environment.yml`, micromamba environment `kh9
 ```bash
 micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
 micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml 3 4 --overwrite
+micromamba run -n kh9pc_stereo kh9pc-prepare-strips configs/iceland_project.toml          # one strip.toml per strip
 ```
 
 Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `refine`, always run in that order. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
@@ -28,7 +29,7 @@ Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 
 Two layers:
 
 - **Toolbox** (`src/kh9pc_stereo/*.py`): functions taking explicit input and output paths, `options` (extra command-line options), `bin_dir` (ASP binaries) and `threads` (threads of the tool). No configuration object, no output registry. ASP output readers (`bundle.py`) and accuracy measures (`evaluation.py`) live here so that campaigns never rewrite them.
-- **Pipeline** (`src/kh9pc_stereo/pipeline/`): `PipelineConfig` (pydantic, from TOML, unknown keys rejected), `OUTPUTS` in `layout.py`, the registry of all output paths as templates relative to `output_dir`, and one module per step in `steps/`, each with `run(config)`. Steps never build paths by hand: `config.path(step, name, **wildcards)`, and a missing wildcard raises `KeyError`.
+- **Pipeline** (`src/kh9pc_stereo/pipeline/`): `PipelineConfig` (pydantic, from TOML, unknown keys rejected), `OUTPUTS` in `layout.py`, the registry of all output paths as templates relative to `output_dir`, and one module per step in `steps/`, each with `run(config)`. Steps never build paths by hand: `config.path(step, name, **wildcards)`, and a missing wildcard raises `KeyError`. One configuration is one strip. A project (`project.py`, `kh9pc-prepare-strips`) is a strip configuration without its scenes: it groups its scenes into strips (`scenes.find_strips`), lists them in `<output_dir>/strips.gpkg` with the scenes left out, and writes `<output_dir>/<strip_id>/strip.toml` for each, copied from the project; strips never interact, and an existing `strip.toml` is kept since it may have been edited.
 
 Conventions:
 
@@ -40,7 +41,8 @@ Conventions:
 ## Invariants
 
 - `entity_ids` are sorted forward first: ASP names the match file of an image pair after the order of the images, and the layout expects `<forward>__<aft>`.
-- The strip letter (`F` forward, `A` aft) is `entity_id[-4]`. A pair id is the forward id followed by the aft id without their common mission prefix, e.g. `D3C1216-200533F014_A015`.
+- An entity id is pass (`entity_id[:-4]`, mission and operation number) + camera letter (`entity_id[-4]`, `F` forward or `A` aft) + frame. A pair id is `pair_<pass>_<left>-<right>`, e.g. `pair_D3C1216-200533_F014-A015`; a strip id is `strip_<pass>_<first frame>-<last frame>`, e.g. `strip_D3C1216-200533_014-016`. The runs `sub16` and `sub8` on `/mnt/summer` predate these names (`D3C1216-200533F014_A015`) and are archives.
+- A strip holds the scenes of one pass (the configuration rejects several) that belong to a stereo pair, linked by overlaps over `match_min_overlap`: missing scenes can split a pass into several strips.
 - `00_init/pairs.geojson` lists every pair of intersecting footprints, unfiltered, with the image that comes first in `entity_ids` on the left (forward first) and its overlap in percent of the left footprint. Later steps read it through `config.pairs` and filter it: stereo pairs (`config.pair_images`) are forward/aft over `pair_min_overlap` (40 %); the step 3 overlap list keeps the pairs over `bundle_adjust.match_min_overlap` (20 %); the refine overlap list follows the stereo pairs.
 - `seed_ref_dem` (blurred, sea at 0, nodata -9999) is used by `cam_gen` and every mapprojection, so that orthoimages of successive steps compare only the cameras. `ref_dem` constrains the heights of the step 3 adjustment; `masked_ref_dem` (unstable terrain set to nodata) is what DEMs are compared with and what constrains the refine adjustment.
 - `bundle_adjust` runs with `--inline-adjustments`, so adjusted cameras are named `run-<input camera stem>.tsai` (`run-run-...` after refine).

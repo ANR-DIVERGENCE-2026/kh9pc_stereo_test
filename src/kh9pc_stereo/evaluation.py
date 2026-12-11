@@ -15,7 +15,7 @@ from shapely.geometry.base import BaseGeometry
 from kh9pc_stereo.bundle import bundle_adjust, link_matches, read_camera_offsets, read_pointmap, read_residual_stats
 from kh9pc_stereo.camera import scan_parameters
 from kh9pc_stereo.raster import read_on_grid
-from kh9pc_stereo.scenes import strip_letter
+from kh9pc_stereo.scenes import camera_letter
 
 
 def nmad(values: np.ndarray) -> float:
@@ -130,7 +130,7 @@ def check_cameras(
     :param max_velocity_spread: largest relative departure of a velocity from the median of all images
     :return: per image, the names of the failed checks separated by spaces, empty if none failed
     """
-    sign = np.where(summary.index.map(strip_letter) == "F", -1, 1)
+    sign = np.where(summary.index.map(camera_letter) == "F", -1, 1)
     spread = (summary["velocity"] / summary["velocity"].median() - 1).abs()
     failed = pd.DataFrame({
         "residual": summary["median_px"] > max_median_px,
