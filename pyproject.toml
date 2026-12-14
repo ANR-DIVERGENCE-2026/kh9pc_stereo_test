@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "kh9pc-stereo"
 version = "0.1.0"
 description = "Toolbox and reference pipeline to build DEMs from KH-9 panoramic camera images with the Ames Stereo Pipeline"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "click",
@@ -29,7 +29,4 @@ dependencies = [
 ]
 
 [project.scripts]
-kh9pc-stereo = "kh9pc_stereo.pipeline.cli:main"
-kh9pc-esri-ortho = "kh9pc_stereo.pipeline.cli:esri_ortho"
-kh9pc-prepare-strips = "kh9pc_stereo.pipeline.cli:prepare_strips"
-kh9pc-stereo-pairs = "kh9pc_stereo.pipeline.cli:list_pairs"
+kh9pc = "kh9pc_stereo.pipeline.cli:cli"

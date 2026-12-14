@@ -1,4 +1,4 @@
-"""Projects of several strips: one strip configuration each, then run on its own by kh9pc-stereo."""
+"""Projects of several strips: one strip configuration each, then run on its own by kh9pc stereo."""
 
 import logging
 from pathlib import Path
@@ -49,7 +49,7 @@ def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
         if "ortho_file" not in strip:
             strip["ortho_file"] = str(strip_dir / "esri_ortho.tif")
         PipelineConfig.model_validate(strip.unwrap())
-        header = f"# {strip_id(ids)} of {Path(project_file).resolve()}, written by kh9pc-prepare-strips\n\n"
+        header = f"# {strip_id(ids)} of {Path(project_file).resolve()}, written by kh9pc strips\n\n"
         with atomic_output(config_file) as tmp:
             tmp.write_text(header + tomlkit.dumps(strip))
 
