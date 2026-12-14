@@ -20,7 +20,7 @@ The README documents the install (`environment.yml`, micromamba environment `kh9
 micromamba run -n kh9pc_stereo kh9pc stereo configs/iceland_D3C1216-200533.toml          # all steps
 micromamba run -n kh9pc_stereo kh9pc stereo configs/iceland_D3C1216-200533.toml 3 4 --overwrite
 micromamba run -n kh9pc_stereo kh9pc stereo configs/iceland_D3C1216-200533.toml 4 --pair pair_D3C1216-200533_F014-A015
-micromamba run -n kh9pc_stereo kh9pc strips configs/iceland_project.toml          # one strip.toml per strip
+micromamba run -n kh9pc_stereo kh9pc prepare-stereo configs/iceland_project.toml          # one strip.toml per strip
 ```
 
 Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `mosaic`, 6 `refine`, 7 `refine-stereo-dem`, 8 `refine-mosaic`, always run in that order, each in its own directory `0N_<step>`. A step works either per pair (4 and 7, which accept `--pair`, an id or an index, so that each `parallel_stereo` fits in a Slurm job) or on the whole strip, never both. `scripts/submit_strip.sh` chains them as Slurm jobs, with an array over the pairs listed by `kh9pc pairs`. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
@@ -30,7 +30,7 @@ Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 
 Two layers:
 
 - **Toolbox** (`src/kh9pc_stereo/*.py`): functions taking explicit input and output paths, `options` (extra command-line options), `bin_dir` (ASP binaries) and `threads` (threads of the tool). No configuration object, no output registry. ASP output readers (`bundle.py`) and accuracy measures (`evaluation.py`) live here so that campaigns never rewrite them.
-- **Pipeline** (`src/kh9pc_stereo/pipeline/`): `PipelineConfig` (pydantic, from TOML, unknown keys rejected), `OUTPUTS` in `layout.py`, the registry of all output paths as templates relative to `output_dir`, and one module per step in `steps/`, each with `run(config)`. Steps never build paths by hand: `config.path(step, name, **wildcards)`, and a missing wildcard raises `KeyError`. One configuration is one strip. A project (`project.py`, `kh9pc strips`) is a strip configuration without its scenes: it groups its scenes into strips (`scenes.find_strips`), lists them in `<output_dir>/strips.gpkg` with the scenes left out, and writes `<output_dir>/<strip_id>/strip.toml` for each, copied from the project; strips never interact, and an existing `strip.toml` is kept since it may have been edited.
+- **Pipeline** (`src/kh9pc_stereo/pipeline/`): `PipelineConfig` (pydantic, from TOML, unknown keys rejected), `OUTPUTS` in `layout.py`, the registry of all output paths as templates relative to `output_dir`, and one module per step in `steps/`, each with `run(config)`. Steps never build paths by hand: `config.path(step, name, **wildcards)`, and a missing wildcard raises `KeyError`. One configuration is one strip. A project (`project.py`, `kh9pc prepare-stereo`; `kh9pc create` writes an empty one) is a strip configuration without its scenes: it groups its scenes into strips (`scenes.find_strips`), lists them in `<output_dir>/strips.gpkg` with the scenes left out, and writes `<output_dir>/<strip_id>/strip.toml` for each, with every setting written out (`toml_writer.py`, comments from the attribute docstrings of the configuration models); strips never interact, and an existing `strip.toml` is kept since it may have been edited.
 
 Conventions:
 

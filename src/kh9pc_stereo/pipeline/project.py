@@ -1,17 +1,39 @@
 """Projects of several strips: one strip configuration each, then run on its own by kh9pc stereo."""
 
 import logging
+import tomllib
 from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
-import tomlkit
 
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.pipeline.config import PipelineConfig
+from kh9pc_stereo.pipeline.toml_writer import model_to_toml
 from kh9pc_stereo.scenes import find_strips, read_footprints, strip_id
 
 logger = logging.getLogger(__name__)
+
+
+def create_project(project_file: str | Path, overwrite: bool = False) -> None:
+    """Write a project configuration with every default setting and the input paths left to fill in.
+
+    :param project_file: path to the project configuration to write
+    :param overwrite: rewrite the file if it already exists
+    """
+    if skip_existing(project_file, overwrite):
+        return
+    required = ["output_dir", "images_dir", "scenes_metadata_file", "ref_dem_file", "unstable_mask_file"]
+    # None is written as a commented-out key, for what a project may leave unset
+    template = PipelineConfig.model_construct(**dict.fromkeys(required, ""), entity_ids=None, ortho_file=None)
+    header = (
+        "Project configuration, written by kh9pc create. Fill in the empty paths, then run kh9pc prepare-stereo on this "
+        "file. entity_ids restricts the scenes considered (all those of scenes_metadata_file by default); without "
+        "ortho_file, each strip expects its own esri_ortho.tif in its directory."
+    )
+    with atomic_output(project_file) as tmp:
+        tmp.write_text(model_to_toml(template, header, exclude={"threads", "overwrite"}))
+    logger.info("Project configuration written to %s", project_file)
 
 
 def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
@@ -19,20 +41,20 @@ def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
 
     The project configuration is a strip configuration without its scenes: `entity_ids` is optional and restricts
     the scenes considered (all those of `scenes_metadata_file` by default), and `output_dir` is the project directory.
-    Each strip gets the directory `<output_dir>/<strip_id>`, with a `strip.toml` copied from the project
-    configuration, comments included, with the scenes and output directory of the strip, and `ortho_file` in that
-    directory unless the project sets one. `<output_dir>/strips.gpkg` lists the strips (layer "strips") and the
+    Each strip gets the directory `<output_dir>/<strip_id>`, with a `strip.toml` holding every setting, commented:
+    those of the project and the defaults, with the scenes and output directory of the strip, and `ortho_file` in
+    that directory unless the project sets one. `<output_dir>/strips.gpkg` lists the strips (layer "strips") and the
     scenes left out with the reason (layer "excluded"), and is rewritten at each call.
 
     :param project_file: path to the project configuration
     :param overwrite: rewrite the strip configurations that already exist, which are otherwise kept since they may
         have been edited
     """
-    project_text = Path(project_file).read_text()
-    project = tomlkit.parse(project_text).unwrap()
+    with open(project_file, "rb") as file:
+        project = tomllib.load(file)
     candidates = project.pop("entity_ids", None)
     # Validated with placeholders for what each strip sets, to catch errors before writing anything
-    settings = PipelineConfig.model_validate({"ortho_file": "", **project, "entity_ids": []})
+    settings = PipelineConfig.model_validate({"ortho_file": "unset", **project, "entity_ids": []})
 
     footprints = read_footprints(settings.scenes_metadata_file, candidates)
     has_image = np.array([(settings.images_dir / f"{e}.tif").exists() for e in footprints.index])
@@ -43,15 +65,13 @@ def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
         config_file = strip_dir / "strip.toml"
         if skip_existing(config_file, overwrite):
             continue
-        strip = tomlkit.parse(project_text)
-        strip["output_dir"] = str(strip_dir)
-        strip["entity_ids"] = tomlkit.array(ids).multiline(True)
-        if "ortho_file" not in strip:
-            strip["ortho_file"] = str(strip_dir / "esri_ortho.tif")
-        PipelineConfig.model_validate(strip.unwrap())
-        header = f"# {strip_id(ids)} of {Path(project_file).resolve()}, written by kh9pc strips\n\n"
+        strip = PipelineConfig.model_validate(
+            {"ortho_file": strip_dir / "esri_ortho.tif", **project, "output_dir": strip_dir, "entity_ids": ids}
+        )
+        header = f"{strip_id(ids)} of {Path(project_file).resolve()}, written by kh9pc prepare-stereo"
         with atomic_output(config_file) as tmp:
-            tmp.write_text(header + tomlkit.dumps(strip))
+            # Set by the command line at each run
+            tmp.write_text(model_to_toml(strip, header, exclude={"threads", "overwrite"}))
 
     in_strips = {e for ids in strips for e in ids}
     excluded = footprints.assign(reason=np.where(has_image, "no stereo pair", "no image"))

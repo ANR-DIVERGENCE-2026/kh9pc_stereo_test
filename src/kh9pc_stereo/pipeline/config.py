@@ -27,38 +27,38 @@ from kh9pc_stereo.scenes import (
 class _Section(BaseModel):
     """Base of the configuration models, which reject unknown keys to catch typos."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", use_attribute_docstrings=True)
 
 
 class GcpSettings(_Section):
     """GCPs from matching each mapprojected image to an orthoimage with gcp_gen."""
 
-    # Pixel size at which gcp_gen matches the mapprojected images to the orthoimage (m), whatever sub_res, but
-    # never finer than the images. At 6 m, SIFT finds under 2 % of inliers; at 12 m, both detectors work and the
-    # GCPs, in pixels of the images, agree with those of sub16 within 1 px (docs/reports/2026-12-10_gcp_resolution.md)
     res: float = 12
-    # Around the footprints, above the error of the initial cameras (m)
+    """Pixel size at which gcp_gen matches the mapprojected images to the orthoimage (m), whatever sub_res, but
+    never finer than the images. At 6 m, SIFT finds under 2 % of inliers; at 12 m, both detectors work and the GCPs,
+    in pixels of the images, agree with those of sub16 within 1 px (docs/reports/2026-12-10_gcp_resolution.md)"""
     ortho_margin: float = 12000
-    # Ground sigma of the GCPs in bundle_adjust (m)
+    """Around the footprints, above the error of the initial cameras (m)"""
     sigma: float = 30
-    # Inlier threshold of the homography filter of gcp_gen, on the ground (m). It absorbs the error of the
-    # initial cameras, which is a ground distance; the ASP default of 200 px only suits sub16 (2400 m)
+    """Ground sigma of the GCPs in bundle_adjust (m)"""
     inlier_threshold_m: float = 2400
+    """Inlier threshold of the homography filter of gcp_gen, on the ground (m). It absorbs the error of the initial
+    cameras, which is a ground distance; the ASP default of 200 px only suits sub16 (2400 m)"""
     gcp_gen_options: list[str] = ["--individually-normalize"]
-    # One gcp_gen run per detector, whose GCPs are merged
     detectors: dict[str, list[str]] = {
         "obalog": ["--ip-per-tile", "2000", "--ip-per-image", "0"],
         "sift": ["--ip-detect-method", "1", "--ip-per-tile", "1000", "--ip-per-image", "0"],
     }
+    """One gcp_gen run per detector, whose GCPs are merged"""
 
 
 class BundleAdjustSettings(_Section):
     """Joint adjustment of all the cameras of the strip."""
 
-    # Image pairs overlapping by more than this percentage of their first image are matched
     match_min_overlap: float = 20
-    # Matching runs on its own so that the matches can be filtered on the ground before the adjustment
+    """Image pairs overlapping by more than this percentage of their first image are matched"""
     match_options: list[str] = ["--ip-per-image", "100000", "--ip-inlier-factor", "1000"]
+    """Matching runs on its own so that the matches can be filtered on the ground before the adjustment"""
     options: list[str] = [
         "--solve-intrinsics",
         "--intrinsics-to-float", "other_intrinsics",
@@ -94,8 +94,8 @@ class RefineSettings(_Section):
         "--ip-per-tile", "500",
     ]
     dem2gcp_options: list[str] = ["--max-pairwise-matches", "50000", "--max-num-gcp", "20000"]
-    # Ground sigma of the dense GCPs (m)
     gcp_sigma: float = 50
+    """Ground sigma of the dense GCPs (m)"""
     bundle_adjust_options: list[str] = [
         "--solve-intrinsics",
         "--intrinsics-to-float", "all",
@@ -113,27 +113,27 @@ class PipelineConfig(_Section):
     output_dir: Path
     images_dir: DirectoryPath
     scenes_metadata_file: FilePath
-    # Scenes of one pass (see scenes.find_strips)
     entity_ids: list[str]
+    """Scenes of one pass (see scenes.find_strips)"""
     ref_dem_file: FilePath
     unstable_mask_file: FilePath
-    # Recent orthoimage for the GCPs, in any CRS, of which the first band is used. Not checked on reading, so that
-    # a strip configuration can name one still to be created; step 0 checks that it covers the footprints
     ortho_file: Path
-    # Directory of the ASP binaries; those on the PATH if not given
+    """Recent orthoimage for the GCPs, in any CRS, of which the first band is used. Not checked on reading, so that
+    a strip configuration can name one still to be created; step 0 checks that it covers the footprints"""
     asp_bin_dir: DirectoryPath | None = None
-    # Threads of each ASP tool, set by the --threads option of the command line; 0 for every core of the machine
+    """Directory of the ASP binaries; those on the PATH if not given"""
     threads: int = 0
+    """Threads of each ASP tool, set by the --threads option of the command line; 0 for every core of the machine"""
 
     sub_res: int = 16
-    # Forward/aft pairs overlapping by more than this percentage of the forward image are processed in stereo
     pair_min_overlap: float = 40
-    # Margin of the reference DEMs around the footprints (m)
+    """Forward/aft pairs overlapping by more than this percentage of the forward image are processed in stereo"""
     ref_margin: float = 5000
-    # Blur of the seed DEM (pixels)
+    """Margin of the reference DEMs around the footprints (m)"""
     seed_sigma: float = 10
-    # Resolution of the reference and output DEMs, in multiples of the image ground sample distance
+    """Blur of the seed DEM (pixels)"""
     dem_res_factor: int = 4
+    """Resolution of the reference and output DEMs, in multiples of the image ground sample distance"""
 
     gcp: GcpSettings = GcpSettings()
     bundle_adjust: BundleAdjustSettings = BundleAdjustSettings()
@@ -147,6 +147,17 @@ class PipelineConfig(_Section):
         """Read a configuration from a TOML file."""
         with open(config_file, "rb") as file:
             return cls.model_validate(tomllib.load(file))
+
+    @field_validator(
+        "output_dir", "images_dir", "scenes_metadata_file", "ref_dem_file", "unstable_mask_file", "ortho_file",
+        "asp_bin_dir", mode="before",
+    )
+    @classmethod
+    def _not_empty(cls, path):
+        """Reject empty paths, which would otherwise mean the current directory."""
+        if path == "":
+            raise ValueError("path left empty")
+        return path
 
     @field_validator("entity_ids")
     @classmethod

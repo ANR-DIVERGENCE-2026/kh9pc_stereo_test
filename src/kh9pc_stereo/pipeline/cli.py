@@ -121,9 +121,18 @@ def ortho(ref_dem_file: Path, output_file: Path, res: float) -> None:
 
 
 @cli.command()
+@click.argument("project_file", type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--overwrite", is_flag=True, help="Rewrite the file if it already exists.")
+def create(project_file: Path, overwrite: bool) -> None:
+    """Write a project configuration to PROJECT_FILE, with the input paths left to fill in."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    project.create_project(project_file, overwrite)
+
+
+@cli.command()
 @click.argument("project_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--overwrite", is_flag=True, help="Rewrite the strip configurations that already exist.")
-def strips(project_file: Path, overwrite: bool) -> None:
+def prepare_stereo(project_file: Path, overwrite: bool) -> None:
     """Group the scenes of the project PROJECT_FILE into strips and write a configuration per strip.
 
     The strips are listed in <output_dir>/strips.gpkg; each is then run on its own with

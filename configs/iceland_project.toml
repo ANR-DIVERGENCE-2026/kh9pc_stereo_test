@@ -1,4 +1,4 @@
-# Iceland project, pass D3C1216-200533: a strip configuration without its scenes, from which kh9pc strips
+# Iceland project, pass D3C1216-200533: a strip configuration without its scenes, from which kh9pc prepare-stereo
 # writes <output_dir>/<strip_id>/strip.toml for each strip of the scenes that have an image in images_dir.
 # Each strip configuration is then run with kh9pc stereo, and can be edited on its own.
 

@@ -85,15 +85,16 @@ The resources of each command go to `resources.jsonl` beside `commands.sh`, one 
 
 ### Projects of several strips
 
-A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc strips` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own:
+A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own. `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
 
 ```bash
-kh9pc strips configs/iceland_project.toml               # existing strip.toml are kept
-kh9pc strips configs/iceland_project.toml --overwrite   # rewrite them
+kh9pc create configs/my_project.toml                    # then fill in the paths
+kh9pc prepare-stereo configs/iceland_project.toml               # existing strip.toml are kept
+kh9pc prepare-stereo configs/iceland_project.toml --overwrite   # rewrite them
 kh9pc stereo <output_dir>/strip_D3C1216-200533_014-016/strip.toml
 ```
 
-A strip holds scenes of one pass (`entity_id[:-4]`) that belong to a forward/aft stereo pair (overlap > `pair_min_overlap`), linked by overlaps over `bundle_adjust.match_min_overlap`, whatever the camera: a missing scene splits a pass only when nothing links the two sides anymore. `<output_dir>/strips.gpkg` lists the strips (layer `strips`) and the scenes left out with the reason (layer `excluded`: `no image` or `no stereo pair`). Each strip gets `<output_dir>/<strip_id>/strip.toml`, a copy of the project configuration (comments included) with its scenes and output directory: edit it to tune that strip only. Without `ortho_file` in the project, each strip expects its own `esri_ortho.tif` in its directory (e.g. from `kh9pc ortho`).
+A strip holds scenes of one pass (`entity_id[:-4]`) that belong to a forward/aft stereo pair (overlap > `pair_min_overlap`), linked by overlaps over `bundle_adjust.match_min_overlap`, whatever the camera: a missing scene splits a pass only when nothing links the two sides anymore. `<output_dir>/strips.gpkg` lists the strips (layer `strips`) and the scenes left out with the reason (layer `excluded`: `no image` or `no stereo pair`). Each strip gets `<output_dir>/<strip_id>/strip.toml`, with every setting (those of the project and the defaults, each commented) and its scenes and output directory: edit it to tune that strip only. Later changes of the project or of the defaults only reach it with `--overwrite`, which drops those edits. Without `ortho_file` in the project, each strip expects its own `esri_ortho.tif` in its directory (e.g. from `kh9pc ortho`).
 
 ## Test campaigns
 
