@@ -1,11 +1,10 @@
-"""Step 5 (optional): refinement of the cameras with dense GCPs from dem2gcp, then stereo again."""
+"""Step 6: refinement of the cameras with dense GCPs from dem2gcp."""
 
 from kh9pc_stereo.bundle import bundle_adjust, link_matches
 from kh9pc_stereo.evaluation import camera_summary
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.gcp import dem2gcp, merge_gcp_files
 from kh9pc_stereo.pipeline.config import PipelineConfig
-from kh9pc_stereo.pipeline.steps.stereo_dem import stereo_and_mosaic
 from kh9pc_stereo.plotting import bundle_adjust_figure, save_figure
 from kh9pc_stereo.raster import hillshade, mask_where, warp_to_grid
 from kh9pc_stereo.stereo import correlate, mapproject
@@ -15,7 +14,7 @@ IDS_PER_PAIR = 100000
 
 
 def run(config: PipelineConfig) -> None:
-    """Turn the distortion of each pair DEM into dense GCPs, adjust all the cameras with them, then redo stereo.
+    """Turn the distortion of each pair DEM into dense GCPs, adjust all the cameras with them, and mapproject.
 
     dem2gcp correlates hillshades, so it needs relief: it may fail on flat terrain.
 
@@ -130,5 +129,3 @@ def run(config: PipelineConfig) -> None:
         if not skip_existing(map_images[e], overwrite):
             with atomic_output(map_images[e]) as tmp:
                 mapproject(images[e], cameras[e], seed_dem, config.gsd, tmp, bin_dir, threads)
-
-    stereo_and_mosaic(config, "refine", cameras, map_images)

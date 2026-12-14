@@ -13,7 +13,6 @@ from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import plot_dem_on_ax, save_figure
 from kh9pc_stereo.raster import downsample, mask_where, warp_to_bounds
 from kh9pc_stereo.reference import crop_dem_to_geometries, make_seed_dem
-from kh9pc_stereo.scenes import find_overlapping_pairs
 
 
 def run(config: PipelineConfig) -> None:
@@ -33,7 +32,7 @@ def run(config: PipelineConfig) -> None:
 
     if not skip_existing(pairs_file, overwrite):
         with atomic_output(pairs_file) as tmp:
-            find_overlapping_pairs(config.footprints).to_file(tmp)
+            config.pairs.to_file(tmp)
 
     # The footprints come from approximate corner coordinates
     area = config.footprints.to_crs(config.crs).buffer(config.ref_margin)

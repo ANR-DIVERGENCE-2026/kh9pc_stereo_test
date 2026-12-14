@@ -19,7 +19,7 @@ Outputs of the reference pipeline (`configs/iceland_D3C1216-200533.toml`), read 
 
 - steps 0 to 2: images, initial cameras and their mapprojected images, `ref_dem`, `masked_ref_dem`, GCPs;
 - step 3: only its overlap list;
-- step 4: the dense matches of each pair (`04_stereo_dem/<pair>/stereo/run-disp-<forward>__<aft>.match`, 40,000 per pair), provided every pair DEM passes the quick measure thresholds against `masked_ref_dem` (`04_stereo_dem/dem_stats.csv`: NMAD ≤ 20 m and p95 ≤ 100 m). The step 3 `pair_checks.csv` does not tell: it measures the sparse tie points, outliers below 1000 px included, whose p95 reaches several hundred metres on a successful adjustment. These are the common points of the quick measure, as the dense matches of a successful adjustment were in `ba_test`.
+- step 4: the dense matches of each pair (`04_stereo_dem/<pair>/stereo/run-disp-<forward>__<aft>.match`, 40,000 per pair), provided every pair DEM passes the quick measure thresholds against `masked_ref_dem` (`05_mosaic/dem_stats.csv`, `04_stereo_dem/dem_stats.csv` before the mosaic became step 5: NMAD ≤ 20 m and p95 ≤ 100 m). The step 3 `pair_checks.csv` does not tell: it measures the sparse tie points, outliers below 1000 px included, whose p95 reaches several hundred metres on a successful adjustment. These are the common points of the quick measure, as the dense matches of a successful adjustment were in `ba_test`.
 
 ## Protocol
 
@@ -67,7 +67,7 @@ Fixed before the runs.
 
 ## Launch
 
-Prerequisites: the `kh9pc_stereo` environment, with the package installed by `pip install -e .`. The campaign needs steps 0 to 4 of the reference pipeline, with pair DEMs that pass (see Inputs). The `run` stage checks the latter and stops otherwise, so the pipeline is chained in front of the campaign: steps 0 to 3 first, then step 4 at the same time as the draws, which do not need it.
+Prerequisites: the `kh9pc_stereo` environment, with the package installed by `pip install -e .`. The campaign needs steps 0 to 5 of the reference pipeline, with pair DEMs that pass (see Inputs). The `run` stage checks the latter and stops otherwise, so the pipeline is chained in front of the campaign: steps 0 to 3 first, then steps 4 and 5 at the same time as the draws, which do not need it.
 
 From this directory:
 
@@ -80,7 +80,7 @@ mkdir -p $OUT/logs
 p3=$(sbatch --parsable -J sm_pipeline_0-3 $WRAP --cpus-per-task=16 --mem=40G --time=06:00:00 \
      --output=$OUT/logs/%x-%j.out --wrap "$PIPELINE 0 1 2 3")
 p4=$(sbatch --parsable -J sm_pipeline_4 $WRAP --dependency=afterok:$p3 --cpus-per-task=16 --mem=40G --time=04:00:00 \
-     --output=$OUT/logs/%x-%j.out --wrap "$PIPELINE 4")
+     --output=$OUT/logs/%x-%j.out --wrap "$PIPELINE 4 5")
 d=$(sbatch --parsable -J sm_draw --array=0-8%12 --dependency=afterok:$p3 --cpus-per-task=16 --mem=24G --time=01:00:00 \
     --output=$OUT/logs/%x-%A_%a.out job.slurm draw)
 r=$(sbatch --parsable -J sm_run --array=0-35%12 --dependency=afterok:$d:$p4 --cpus-per-task=8 --mem=12G \

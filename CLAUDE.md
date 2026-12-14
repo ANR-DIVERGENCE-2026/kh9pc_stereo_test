@@ -19,10 +19,11 @@ The README documents the install (`environment.yml`, micromamba environment `kh9
 ```bash
 micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
 micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml 3 4 --overwrite
+micromamba run -n kh9pc_stereo kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --pair pair_D3C1216-200533_F014-A015
 micromamba run -n kh9pc_stereo kh9pc-prepare-strips configs/iceland_project.toml          # one strip.toml per strip
 ```
 
-Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `refine`, always run in that order. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
+Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `mosaic`, 6 `refine`, 7 `refine-stereo-dem`, 8 `refine-mosaic`, always run in that order, each in its own directory `0N_<step>`. A step works either per pair (4 and 7, which accept `--pair`, an id or an index, so that each `parallel_stereo` fits in a Slurm job) or on the whole strip, never both. `scripts/submit_strip.sh` chains them as Slurm jobs, with an array over the pairs listed by `kh9pc-stereo-pairs`. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
 
 ## Architecture
 
@@ -43,7 +44,7 @@ Conventions:
 - `entity_ids` are sorted forward first: ASP names the match file of an image pair after the order of the images, and the layout expects `<forward>__<aft>`.
 - An entity id is pass (`entity_id[:-4]`, mission and operation number) + camera letter (`entity_id[-4]`, `F` forward or `A` aft) + frame. A pair id is `pair_<pass>_<left>-<right>`, e.g. `pair_D3C1216-200533_F014-A015`; a strip id is `strip_<pass>_<first frame>-<last frame>`, e.g. `strip_D3C1216-200533_014-016`. The runs `sub16` and `sub8` on `/mnt/summer` predate these names (`D3C1216-200533F014_A015`) and are archives.
 - A strip holds the scenes of one pass (the configuration rejects several) that belong to a stereo pair, linked by overlaps over `match_min_overlap`: missing scenes can split a pass into several strips.
-- `00_init/pairs.geojson` lists every pair of intersecting footprints, unfiltered, with the image that comes first in `entity_ids` on the left (forward first) and its overlap in percent of the left footprint. Later steps read it through `config.pairs` and filter it: stereo pairs (`config.pair_images`) are forward/aft over `pair_min_overlap` (40 %); the step 3 overlap list keeps the pairs over `bundle_adjust.match_min_overlap` (20 %); the refine overlap list follows the stereo pairs.
+- `config.pairs` lists every pair of intersecting footprints, unfiltered and sorted by pair id, with the image that comes first in `entity_ids` on the left (forward first) and its overlap in percent of the left footprint. It is computed from the footprints, so it is known before step 0, which writes it to `00_init/pairs.geojson` for inspection only. Steps filter it: stereo pairs (`config.pair_images`) are forward/aft over `pair_min_overlap` (40 %); the step 3 overlap list keeps the pairs over `bundle_adjust.match_min_overlap` (20 %); the refine overlap list follows the stereo pairs. `--pair` takes a pair id or an index in `config.pair_images`, the order `kh9pc-stereo-pairs` prints.
 - `seed_ref_dem` (blurred, sea at 0, nodata -9999) is used by `cam_gen` and every mapprojection, so that orthoimages of successive steps compare only the cameras. `ref_dem` constrains the heights of the step 3 adjustment; `masked_ref_dem` (unstable terrain set to nodata) is what DEMs are compared with and what constrains the refine adjustment.
 - `bundle_adjust` runs with `--inline-adjustments`, so adjusted cameras are named `run-<input camera stem>.tsai` (`run-run-...` after refine).
 - `gcp_gen` reads the camera and DEM of the mapprojected image from its tags, which `gdalwarp` and `equalize_local_contrast` keep, and goes back to the raw image through them. So it matches at `gcp_res` (`gcp.res`, 12 m, never finer than the images) on averaged mapprojected images and ortho, and still writes GCPs in pixels of the `sub_res` images.

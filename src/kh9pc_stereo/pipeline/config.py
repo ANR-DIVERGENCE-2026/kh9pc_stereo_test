@@ -14,7 +14,14 @@ from pyproj import CRS
 from shapely.geometry.base import BaseGeometry
 
 from kh9pc_stereo.pipeline.layout import OUTPUTS, Step
-from kh9pc_stereo.scenes import camera_letter, pass_id, read_footprints, sort_forward_first, stereo_pairs
+from kh9pc_stereo.scenes import (
+    camera_letter,
+    find_overlapping_pairs,
+    pass_id,
+    read_footprints,
+    sort_forward_first,
+    stereo_pairs,
+)
 
 
 class _Section(BaseModel):
@@ -183,12 +190,15 @@ class PipelineConfig(_Section):
 
     @cached_property
     def pairs(self) -> gpd.GeoDataFrame:
-        """All the overlapping image pairs, read from the pairs file of step 0, indexed by pair id."""
-        return gpd.read_file(self.path("init", "pairs")).set_index("pair_id")
+        """All the overlapping image pairs, sorted by pair id and indexed by it, from the footprints."""
+        return find_overlapping_pairs(self.footprints)
 
     @cached_property
     def pair_images(self) -> dict[str, tuple[str, str]]:
-        """The (forward, aft) entity ids of each stereo pair, by pair id: forward/aft pairs over `pair_min_overlap`."""
+        """The (forward, aft) entity ids of each stereo pair, by pair id: forward/aft pairs over `pair_min_overlap`.
+
+        Their order, by pair id, gives the indices accepted by --pair.
+        """
         stereo = stereo_pairs(self.pairs, self.pair_min_overlap)
         return dict(zip(stereo.index, zip(stereo["left"], stereo["right"])))
 

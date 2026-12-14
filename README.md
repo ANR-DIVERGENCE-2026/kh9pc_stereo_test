@@ -37,6 +37,8 @@ The current recipe needs ASP 3.8 (development build of 2 December 2026 or later)
 kh9pc-stereo configs/iceland_D3C1216-200533.toml          # all steps
 kh9pc-stereo configs/iceland_D3C1216-200533.toml 0 1 2    # init, camera-init, gcp
 kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --overwrite
+kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --pair pair_D3C1216-200533_F014-A015   # one pair, by id
+kh9pc-stereo configs/iceland_D3C1216-200533.toml 4 --pair 1     # or by index
 kh9pc-stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of each ASP tool
 ```
 
@@ -46,8 +48,13 @@ kh9pc-stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of eac
 | 1 `camera-init` | initial OpticalBar cameras from the image corners (`cam_gen`), mapprojection |
 | 2 `gcp` | mapprojected images averaged to the GCP resolution, local contrast equalization, `gcp_gen` with OBALoG and SIFT merged; GCPs in pixels of the images |
 | 3 `bundle-adjust` | joint adjustment of the whole strip; summary per image and quick measure per pair |
-| 4 `stereo-dem` | stereo and DEM per pair, mosaic, statistics on stable terrain |
-| 5 `refine` | optional: `dem2gcp`, joint adjustment with the dense GCPs, then stereo and mosaic again |
+| 4 `stereo-dem` | per pair: stereo and DEM |
+| 5 `mosaic` | mosaic of the pair DEMs, statistics of all the DEMs on stable terrain |
+| 6 `refine` | `dem2gcp` per pair, joint adjustment with the dense GCPs, mapprojection |
+| 7 `refine-stereo-dem` | per pair: stereo and DEM again, with the refined cameras |
+| 8 `refine-mosaic` | mosaic and statistics again |
+
+Each step writes to its own directory, `04_stereo_dem/` and so on. Steps 4 and 7 process each stereo pair on its own: `--pair` restricts them to one pair, given by id or by index, so that each `parallel_stereo` can be a job of its own, e.g. a Slurm array task. `kh9pc-stereo-pairs <strip.toml>` prints the stereo pairs of a strip, one per line, in the order of the indices. The pairs come from the footprints (`00_init/pairs.geojson` is only a copy for inspection), so the list is known before step 0.
 
 The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. It is averaged to the GCP resolution (`gcp.res`, 12 m by default, never finer than the images), so one ortho at that resolution serves every `sub_res`. To download ESRI World Imagery over the extent of a reference DEM, in its CRS (which must be projected), at the default GCP resolution:
 
@@ -59,6 +66,18 @@ kh9pc-esri-ortho <ref_dem.tif> <esri_ortho.tif> --res 6    # another pixel size 
 Without `--threads` (or with 0), each ASP tool uses every core of the machine, whatever Slurm allocated: under Slurm, pass `--threads $SLURM_CPUS_PER_TASK`. Step 2 needs at least 24 GB of memory (SIFT on the orthoimage).
 
 Existing outputs are skipped unless `--overwrite` is given. Each output is written to a temporary file, renamed only on success.
+
+### Slurm
+
+A whole strip can exceed the 48 h limit of a Slurm job at high resolution. `scripts/submit_strip.sh <strip.toml>`, run on the login node, submits it as five chained jobs, with steps 4 and 7 as one array task per pair:
+
+```
+0 1 2 3  ->  4 --pair <id> (array)  ->  5 6  ->  7 --pair <id> (array)  ->  8
+```
+
+Its resources (16 CPU, 64 GB, 48 h per job) are a starting point, to size from `resources.jsonl`; more than 78 GB needs `--qos=largemem`.
+
+### Logs
 
 Every command run (ASP and GDAL) is logged. It is also appended, with its start time, to `commands.sh` in the output directory: one section per run, starting with the `kh9pc-stereo` command and the ASP version used. The commands there show the temporary (`.tmp-…`) names of the outputs, which are renamed afterwards. Processing done in Python (DEM cropping and blurring, masking, contrast equalization, figures) does not appear there.
 

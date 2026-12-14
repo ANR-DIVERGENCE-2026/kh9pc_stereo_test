@@ -2,20 +2,36 @@
 
 from typing import Literal
 
-Step = Literal["init", "camera-init", "gcp", "bundle-adjust", "stereo-dem", "refine"]
+Step = Literal[
+    "init",
+    "camera-init",
+    "gcp",
+    "bundle-adjust",
+    "stereo-dem",
+    "mosaic",
+    "refine",
+    "refine-stereo-dem",
+    "refine-mosaic",
+]
 
 
 def _stereo_outputs(step_dir: str) -> dict[str, str]:
-    """Outputs of a stereo stage: point cloud, dense matches and DEM of each pair, then their mosaic."""
+    """Outputs of a stereo step: point cloud, dense matches and DEM of each pair."""
     return {
         "point_cloud": step_dir + "/{pair_id}/stereo/run-PC.tif",
         "dense_match": step_dir + "/{pair_id}/stereo/run-disp-{forward_id}__{aft_id}.match",
         "dem": step_dir + "/{pair_id}/dem/run-DEM.tif",
         "dem_diff": step_dir + "/{pair_id}/dem/run-diff.tif",
         "dem_plot": step_dir + "/plots/{pair_id}.png",
-        "mosaic": step_dir + "/mosaic/run-DEM.tif",
-        "mosaic_diff": step_dir + "/mosaic/run-diff.tif",
-        "mosaic_plot": step_dir + "/plots/mosaic.png",
+    }
+
+
+def _mosaic_outputs(step_dir: str) -> dict[str, str]:
+    """Outputs of a mosaic step: mosaic of the pair DEMs and statistics of all the DEMs."""
+    return {
+        "dem": step_dir + "/dem/run-DEM.tif",
+        "dem_diff": step_dir + "/dem/run-diff.tif",
+        "dem_plot": step_dir + "/plots/mosaic.png",
         "dem_stats": step_dir + "/dem_stats.csv",
     }
 
@@ -59,20 +75,22 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "match_plot": "03_bundle_adjust/plots/matches/{left_id}__{right_id}.png",
     },
     "stereo-dem": _stereo_outputs("04_stereo_dem"),
+    "mosaic": _mosaic_outputs("05_mosaic"),
     "refine": {
-        "hillshade": "05_refine/dem2gcp/{pair_id}/dem-hs.tif",
-        "ref_dem_warp": "05_refine/dem2gcp/{pair_id}/ref_dem.tif",
-        "ref_hillshade": "05_refine/dem2gcp/{pair_id}/ref_dem-hs.tif",
-        "disparity": "05_refine/dem2gcp/{pair_id}/correlation/run-F.tif",
-        "ref_dem_masked": "05_refine/dem2gcp/{pair_id}/ref_dem_masked.tif",
-        "dense_gcp": "05_refine/dem2gcp/{pair_id}/dense.gcp",
-        "gcp": "05_refine/gcp/{pair_id}.gcp",
-        "match_prefix": "05_refine/matches/run",
-        "overlap_list": "05_refine/overlap_list.txt",
-        "camera": "05_refine/ba/run-run-{entity_id}.tsai",
-        "camera_summary": "05_refine/cameras.csv",
-        "residuals_plot": "05_refine/plots/residuals.png",
-        "map_image": "05_refine/map/{entity_id}.map.tif",
-        **_stereo_outputs("05_refine"),
+        "hillshade": "06_refine/dem2gcp/{pair_id}/dem-hs.tif",
+        "ref_dem_warp": "06_refine/dem2gcp/{pair_id}/ref_dem.tif",
+        "ref_hillshade": "06_refine/dem2gcp/{pair_id}/ref_dem-hs.tif",
+        "disparity": "06_refine/dem2gcp/{pair_id}/correlation/run-F.tif",
+        "ref_dem_masked": "06_refine/dem2gcp/{pair_id}/ref_dem_masked.tif",
+        "dense_gcp": "06_refine/dem2gcp/{pair_id}/dense.gcp",
+        "gcp": "06_refine/gcp/{pair_id}.gcp",
+        "match_prefix": "06_refine/matches/run",
+        "overlap_list": "06_refine/overlap_list.txt",
+        "camera": "06_refine/ba/run-run-{entity_id}.tsai",
+        "camera_summary": "06_refine/cameras.csv",
+        "residuals_plot": "06_refine/plots/residuals.png",
+        "map_image": "06_refine/map/{entity_id}.map.tif",
     },
+    "refine-stereo-dem": _stereo_outputs("07_refine_stereo_dem"),
+    "refine-mosaic": _mosaic_outputs("08_refine_mosaic"),
 }

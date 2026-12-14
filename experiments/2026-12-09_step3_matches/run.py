@@ -98,7 +98,7 @@ def run(index: int) -> None:
     variant, draw_index = RUNS[index]
     # The dense matches of the quick measure come from the stereo on the step 3 cameras of the pipeline,
     # so that stereo must have succeeded; the step 3 pair checks use sparse matches with outliers and do not tell
-    stats = pd.read_csv(CONFIG.path("stereo-dem", "dem_stats"), index_col=0).loc[list(CONFIG.pair_images)]
+    stats = pd.read_csv(CONFIG.path("mosaic", "dem_stats"), index_col=0).loc[list(CONFIG.pair_images)]
     if not ((stats["nmad"] <= MAX_NMAD_M) & (stats["p95"] <= MAX_P95_M)).all():
         raise RuntimeError(f"the pair DEMs of the pipeline fail the quick measure thresholds:\n{stats}")
     run_dir = OUTPUT_DIR / f"runs/{variant}_draw{draw_index}"
