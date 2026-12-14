@@ -55,17 +55,19 @@ def _run_context(config: PipelineConfig, steps: list[int]) -> dict:
 
 
 @click.command()
-@click.argument("config_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--res", type=float, help="Pixel size (m); the GCP resolution of the configuration by default.")
-def esri_ortho(config_file: Path, res: float | None) -> None:
-    """Download the ESRI World Imagery orthoimage that CONFIG_FILE names as ortho_file.
+@click.argument("ref_dem_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("output_file", type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--res", type=float, default=12, show_default=True, help="Pixel size, in units of the DEM CRS.")
+def esri_ortho(ref_dem_file: Path, output_file: Path, res: float) -> None:
+    """Download the ESRI World Imagery orthoimage over the extent of REF_DEM_FILE into OUTPUT_FILE.
 
-    It covers the footprints of the images plus the gcp.ortho_margin, in their UTM zone.
+    The orthoimage is in the CRS of the DEM, which must be projected.
     """
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    config = PipelineConfig.from_toml(config_file)
-    config.ortho_file.parent.mkdir(parents=True, exist_ok=True)
-    download_esri_ortho(config.ortho_file, config.ortho_bounds, config.crs.to_string(), res or config.gcp_res)
+    with rasterio.open(ref_dem_file) as src:
+        bounds, crs = tuple(src.bounds), src.crs.to_string()
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+    download_esri_ortho(output_file, bounds, crs, res)
 
 
 @click.command()

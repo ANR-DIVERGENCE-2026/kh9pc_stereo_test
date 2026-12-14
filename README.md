@@ -49,11 +49,11 @@ kh9pc-stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of eac
 | 4 `stereo-dem` | stereo and DEM per pair, mosaic, statistics on stable terrain |
 | 5 `refine` | optional: `dem2gcp`, joint adjustment with the dense GCPs, then stereo and mosaic again |
 
-The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. It is averaged to the GCP resolution (`gcp.res`, 12 m by default, never finer than the images), so one ortho at that resolution serves every `sub_res`. To download ESRI World Imagery over the footprints of a configuration, at its GCP resolution, into its `ortho_file`:
+The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. It is averaged to the GCP resolution (`gcp.res`, 12 m by default, never finer than the images), so one ortho at that resolution serves every `sub_res`. To download ESRI World Imagery over the extent of a reference DEM, in its CRS (which must be projected), at the default GCP resolution:
 
 ```bash
-kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml
-kh9pc-esri-ortho configs/iceland_D3C1216-200533.toml --res 6    # another pixel size (m)
+kh9pc-esri-ortho <ref_dem.tif> <esri_ortho.tif>
+kh9pc-esri-ortho <ref_dem.tif> <esri_ortho.tif> --res 6    # another pixel size (m)
 ```
 
 Without `--threads` (or with 0), each ASP tool uses every core of the machine, whatever Slurm allocated: under Slurm, pass `--threads $SLURM_CPUS_PER_TASK`. Step 2 needs at least 24 GB of memory (SIFT on the orthoimage).
@@ -71,11 +71,10 @@ A project configuration is a strip configuration without `entity_ids` (or with t
 ```bash
 kh9pc-prepare-strips configs/iceland_project.toml               # existing strip.toml are kept
 kh9pc-prepare-strips configs/iceland_project.toml --overwrite   # rewrite them
-kh9pc-esri-ortho <output_dir>/strip_D3C1216-200533_014-016/strip.toml
 kh9pc-stereo <output_dir>/strip_D3C1216-200533_014-016/strip.toml
 ```
 
-A strip holds scenes of one pass (`entity_id[:-4]`) that belong to a forward/aft stereo pair (overlap > `pair_min_overlap`), linked by overlaps over `bundle_adjust.match_min_overlap`, whatever the camera: a missing scene splits a pass only when nothing links the two sides anymore. `<output_dir>/strips.gpkg` lists the strips (layer `strips`) and the scenes left out with the reason (layer `excluded`: `no image` or `no stereo pair`). Each strip gets `<output_dir>/<strip_id>/strip.toml`, a copy of the project configuration (comments included) with its scenes and output directory: edit it to tune that strip only. Without `ortho_file` in the project, each strip expects its own `esri_ortho.tif` in its directory.
+A strip holds scenes of one pass (`entity_id[:-4]`) that belong to a forward/aft stereo pair (overlap > `pair_min_overlap`), linked by overlaps over `bundle_adjust.match_min_overlap`, whatever the camera: a missing scene splits a pass only when nothing links the two sides anymore. `<output_dir>/strips.gpkg` lists the strips (layer `strips`) and the scenes left out with the reason (layer `excluded`: `no image` or `no stereo pair`). Each strip gets `<output_dir>/<strip_id>/strip.toml`, a copy of the project configuration (comments included) with its scenes and output directory: edit it to tune that strip only. Without `ortho_file` in the project, each strip expects its own `esri_ortho.tif` in its directory (e.g. from `kh9pc-esri-ortho`).
 
 ## Test campaigns
 

@@ -10,4 +10,4 @@ images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preproc
 scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"
 ref_dem_file = "/mnt/summer/USERS/DEHECQA/KH9_MC_global/data/aux/GLODEM/dem_GLODEM_Iceland_30m_epsg3413.tif"
 unstable_mask_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/aux/unstable_mask.tif"
-# Without ortho_file, each strip expects its own <strip dir>/esri_ortho.tif, from kh9pc-esri-ortho <strip.toml>
+# Without ortho_file, each strip expects its own <strip dir>/esri_ortho.tif, e.g. from kh9pc-esri-ortho

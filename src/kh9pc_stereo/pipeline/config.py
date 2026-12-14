@@ -111,7 +111,7 @@ class PipelineConfig(_Section):
     ref_dem_file: FilePath
     unstable_mask_file: FilePath
     # Recent orthoimage for the GCPs, in any CRS, of which the first band is used. Not checked on reading, so that
-    # kh9pc-esri-ortho can create it from this configuration; step 0 checks that it covers the footprints
+    # a strip configuration can name one still to be created; step 0 checks that it covers the footprints
     ortho_file: Path
     # Directory of the ASP binaries; those on the PATH if not given
     asp_bin_dir: DirectoryPath | None = None
