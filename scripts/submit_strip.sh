@@ -15,8 +15,8 @@ config=$(realpath "$1")
 log_dir=$(realpath -m "${2:-$(dirname "$config")/logs}")
 mkdir -p "$log_dir"
 
-pipeline="micromamba run -n kh9pc_stereo kh9pc stereo $config --threads \$SLURM_CPUS_PER_TASK"
-n_pairs=$(micromamba run -n kh9pc_stereo kh9pc pairs "$config" | wc -l)
+pipeline="micromamba run -n kh9pc_stereo kh9pc stereo -c $config --threads \$SLURM_CPUS_PER_TASK"
+n_pairs=$(micromamba run -n kh9pc_stereo kh9pc pairs -c "$config" | wc -l)
 name=$(basename "$(dirname "$config")")
 
 common=(

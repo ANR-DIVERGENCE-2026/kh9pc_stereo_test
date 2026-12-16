@@ -64,4 +64,5 @@ Folders under `/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/`. Their ow
 - Test results: `reports/YYYY-MM-DD_topic.md`.
 - Proposed or adopted method: `methods/`.
 - Literature: `literature/`.
+- Time and memory of a run: `python scripts/summarize_resources.py <output_dir>/resources.jsonl` writes `resources/<strip_id>_sub<sub_res>.csv`, one row per step and tool.
 - Add a row to the tables above and update "Where we stand".

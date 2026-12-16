@@ -34,13 +34,15 @@ The current recipe needs ASP 3.8 (development build of 2 December 2026 or later)
 ## Reference pipeline
 
 ```bash
-kh9pc stereo configs/iceland_D3C1216-200533.toml          # all steps
-kh9pc stereo configs/iceland_D3C1216-200533.toml 0 1 2    # init, camera-init, gcp
-kh9pc stereo configs/iceland_D3C1216-200533.toml 4 --overwrite
-kh9pc stereo configs/iceland_D3C1216-200533.toml 4 --pair pair_D3C1216-200533_F014-A015   # one pair, by id
-kh9pc stereo configs/iceland_D3C1216-200533.toml 4 --pair 1     # or by index
-kh9pc stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of each ASP tool
+kh9pc stereo -c configs/iceland_D3C1216-200533.toml          # all steps
+kh9pc stereo -c configs/iceland_D3C1216-200533.toml 0 1 2    # init, camera-init, gcp
+kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 --overwrite
+kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 --pair pair_D3C1216-200533_F014-A015   # one pair, by id
+kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 -p 1      # or by index
+kh9pc stereo -c configs/iceland_D3C1216-200533.toml --threads 16   # threads of each ASP tool
 ```
+
+Without `-c`/`--config`, `stereo`, `pairs` and `prepare-stereo` take the only `.toml` of the current directory, and fail if there is none or several.
 
 | Step | Content |
 |---|---|
@@ -54,7 +56,7 @@ kh9pc stereo configs/iceland_D3C1216-200533.toml --threads 16   # threads of eac
 | 7 `refine-stereo-dem` | per pair: stereo and DEM again, with the refined cameras |
 | 8 `refine-mosaic` | mosaic and statistics again |
 
-Each step writes to its own directory, `04_stereo_dem/` and so on. Steps 4 and 7 process each stereo pair on its own: `--pair` restricts them to one pair, given by id or by index, so that each `parallel_stereo` can be a job of its own, e.g. a Slurm array task. `kh9pc pairs <strip.toml>` prints the stereo pairs of a strip, one per line, in the order of the indices. The pairs come from the footprints (`00_init/pairs.geojson` is only a copy for inspection), so the list is known before step 0.
+Each step writes to its own directory, `04_stereo_dem/` and so on. Steps 4 and 7 process each stereo pair on its own: `-p`/`--pair` restricts them to one pair, given by id or by index, so that each `parallel_stereo` can be a job of its own, e.g. a Slurm array task. `kh9pc pairs -c <strip.toml>` prints the stereo pairs of a strip, one per line, in the order of the indices. The pairs come from the footprints (`00_init/pairs.geojson` is only a copy for inspection), so the list is known before step 0.
 
 The orthoimage for the GCPs (`ortho_file`) is an input like the reference DEM: the pipeline does not download anything. Any recent orthoimage works, in any CRS (its first band is used), as long as it covers the images. It is averaged to the GCP resolution (`gcp.res`, 12 m by default, never finer than the images), so one ortho at that resolution serves every `sub_res`. To download ESRI World Imagery over the extent of a reference DEM, in its CRS (which must be projected), at the default GCP resolution:
 
@@ -85,13 +87,15 @@ The resources of each command go to `resources.jsonl` beside `commands.sh`, one 
 
 ### Projects of several strips
 
-A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own. `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
+A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own, either with its `strip.toml` or with the project configuration and `-s`/`--strip`, given the strip id or its index in the `strips` layer of `strips.gpkg` (both read `strip.toml`). `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
 
 ```bash
 kh9pc create configs/my_project.toml                    # then fill in the paths
-kh9pc prepare-stereo configs/iceland_project.toml               # existing strip.toml are kept
-kh9pc prepare-stereo configs/iceland_project.toml --overwrite   # rewrite them
-kh9pc stereo <output_dir>/strip_D3C1216-200533_014-016/strip.toml
+kh9pc prepare-stereo -c configs/iceland_project.toml               # existing strip.toml are kept
+kh9pc prepare-stereo -c configs/iceland_project.toml --overwrite   # rewrite them
+kh9pc stereo -c configs/iceland_project.toml -s strip_D3C1216-200533_014-016    # a strip of the project, by id
+kh9pc stereo -c configs/iceland_project.toml -s 0 4 -p 1                        # or by index
+kh9pc stereo -c <output_dir>/strip_D3C1216-200533_014-016/strip.toml            # or by its own configuration
 ```
 
 A strip holds scenes of one pass (`entity_id[:-4]`) that belong to a forward/aft stereo pair (overlap > `pair_min_overlap`), linked by overlaps over `bundle_adjust.match_min_overlap`, whatever the camera: a missing scene splits a pass only when nothing links the two sides anymore. `<output_dir>/strips.gpkg` lists the strips (layer `strips`) and the scenes left out with the reason (layer `excluded`: `no image` or `no stereo pair`). Each strip gets `<output_dir>/<strip_id>/strip.toml`, with every setting (those of the project and the defaults, each commented) and its scenes and output directory: edit it to tune that strip only. Later changes of the project or of the defaults only reach it with `--overwrite`, which drops those edits. Without `ortho_file` in the project, each strip expects its own `esri_ortho.tif` in its directory (e.g. from `kh9pc ortho`).

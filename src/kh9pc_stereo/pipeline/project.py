@@ -86,3 +86,19 @@ def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
         excluded.reset_index().to_file(tmp, layer="excluded")
     logger.info("%d strips, %d scenes left out (layer excluded of strips.gpkg)", len(strips), len(excluded))
 
+
+def strip_config_file(project_file: str | Path, strip: str) -> Path:
+    """Find the configuration of one strip of a project, among those written by `prepare_strips`.
+
+    :param project_file: path to the project configuration
+    :param strip: strip id, or index of the strip in the "strips" layer of `<output_dir>/strips.gpkg`
+    :return: path to the strip.toml of the strip
+    """
+    with open(project_file, "rb") as file:
+        output_dir = Path(tomllib.load(file)["output_dir"])
+    strip_ids = list(gpd.read_file(output_dir / "strips.gpkg", layer="strips")["strip_id"])
+    if strip.isdigit() and int(strip) < len(strip_ids):
+        strip = strip_ids[int(strip)]
+    if strip not in strip_ids:
+        raise ValueError(f"neither a strip of {project_file} nor an index below {len(strip_ids)}: {strip}")
+    return output_dir / strip / "strip.toml"
