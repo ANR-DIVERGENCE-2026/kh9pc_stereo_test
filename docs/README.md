@@ -36,6 +36,7 @@ All measures use the reference DEM, which also serves in the adjustment: they ar
 | 02/12/2026 | [reports/2026-12-02_bundle_adjust_settings.md](reports/2026-12-02_bundle_adjust_settings.md) | settings that unblock the adjustment |
 | 03/12/2026 | [reports/2026-12-03_gcp_gen.md](reports/2026-12-03_gcp_gen.md) | automatic GCPs with `gcp_gen` |
 | 03/12/2026 | [reports/2026-12-03_recipe.md](reports/2026-12-03_recipe.md) | recipe, repeatability and joint adjustment of the strip |
+| 16/12/2026 | [methods/workflow.svg](methods/workflow.svg) | diagram of the pipeline: inputs, steps 0 to 8, tools and outputs |
 | 02/12/2026 | [methods/strip_processing.md](methods/strip_processing.md) | method to process a whole strip |
 | 03/12/2026 | [literature/pipelines_kh9pc.md](literature/pipelines_kh9pc.md) | published KH-9 PC pipelines and comparison |
 | 09/12/2026 | [reports/2026-12-09_step3_robustness.md](reports/2026-12-09_step3_robustness.md) | robustness of the step 3 adjustment; full chain from the strip step 3 |

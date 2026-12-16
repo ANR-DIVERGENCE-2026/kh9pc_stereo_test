@@ -1,0 +1,253 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1392 1448" width="1392" height="1448" role="img" aria-label="KH-9 stereo pipeline: inputs, then steps 0 to 8, with the tools and outputs of each">
+<style>
+text{font-family:Inter,Helvetica,Arial,sans-serif;fill:#06222e}
+.zone{fill:#e3f1f6}.zone-in{fill:none;stroke:#cbe6ef;stroke-width:2}
+.p{fill:#fff;stroke:#06222e;stroke-width:1.2}
+.i{fill:#fff;stroke:#06222e;stroke-width:1.2;stroke-dasharray:5 4}
+.k{fill:#c4155c;stroke:#c4155c}
+.w{fill:none;stroke:#06222e;stroke-width:1.4}
+.t{font-size:13px;font-weight:600}.s{font-size:11.5px;fill:#3b5a66}
+.z{font-size:15px;font-weight:700}.f{font-style:italic}
+.lab{font-size:12px;font-style:italic;fill:#3b5a66}
+text.k{fill:#fff;stroke:none}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#06222e"/></marker></defs>
+<rect width="1392" height="1448" fill="#fff"/>
+<rect class="zone-in" x="1" y="8" width="1390" height="96" rx="10"/>
+<text class="z" x="20" y="52" text-anchor="start">Inputs</text>
+<text class="s f" x="20" y="72" text-anchor="start">strip.toml</text>
+<rect class="i" x="216" y="20" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="42" text-anchor="middle">KH-9 images</text>
+<text class="s " x="304.0" y="61" text-anchor="middle">full-resolution scans</text>
+<text class="s f " x="304.0" y="80" text-anchor="middle">images_dir</text>
+<path class="w" d="M304.0 92V150" marker-end="url(#a)"/>
+<rect class="i" x="412" y="20" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="42" text-anchor="middle">scene metadata</text>
+<text class="s " x="500.0" y="61" text-anchor="middle">approximate corners</text>
+<text class="s f " x="500.0" y="80" text-anchor="middle">scenes_metadata_file</text>
+<path class="w" d="M500.0 92V150" marker-end="url(#a)"/>
+<rect class="i" x="608" y="20" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="42" text-anchor="middle">reference DEM</text>
+<text class="s " x="696.0" y="61" text-anchor="middle">modern</text>
+<text class="s f " x="696.0" y="80" text-anchor="middle">ref_dem_file</text>
+<path class="w" d="M696.0 92V150" marker-end="url(#a)"/>
+<rect class="i" x="1000" y="20" width="176" height="72" rx="6"/>
+<text class="t " x="1088.0" y="42" text-anchor="middle">unstable mask</text>
+<text class="s " x="1088.0" y="61" text-anchor="middle">glaciers, forests, built-up</text>
+<text class="s f " x="1088.0" y="80" text-anchor="middle">unstable_mask_file</text>
+<path class="w" d="M1088.0 92V150" marker-end="url(#a)"/>
+<rect class="i" x="1196" y="20" width="176" height="72" rx="6"/>
+<text class="t " x="1284.0" y="42" text-anchor="middle">orthoimage</text>
+<text class="s " x="1284.0" y="61" text-anchor="middle">e.g. from kh9pc ortho</text>
+<text class="s f " x="1284.0" y="80" text-anchor="middle">ortho_file</text>
+<path class="w" d="M1284.0 92V150" marker-end="url(#a)"/>
+<rect class="zone" x="1" y="128" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="170" text-anchor="start">0 · init</text>
+<text class="s f" x="20" y="192" text-anchor="start">00_init/</text>
+<text class="s" x="20" y="212" text-anchor="start"></text>
+<rect class="p" x="216" y="148" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="170" text-anchor="middle">downsample</text>
+<text class="s " x="304.0" y="189" text-anchor="middle">÷ sub_res (16)</text>
+<text class="s f " x="304.0" y="208" text-anchor="middle">images/*.tif</text>
+<rect class="p" x="412" y="148" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="170" text-anchor="middle">footprint pairs</text>
+<text class="s " x="500.0" y="189" text-anchor="middle">all overlapping images</text>
+<text class="s f " x="500.0" y="208" text-anchor="middle">pairs.geojson</text>
+<rect class="p" x="608" y="148" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="170" text-anchor="middle">crop DEM</text>
+<text class="s " x="696.0" y="189" text-anchor="middle">UTM, 5 km margin</text>
+<text class="s f " x="696.0" y="208" text-anchor="middle">ref_dem.tif</text>
+<rect class="p" x="804" y="148" width="176" height="72" rx="6"/>
+<text class="t " x="892.0" y="170" text-anchor="middle">make_seed_dem</text>
+<text class="s " x="892.0" y="189" text-anchor="middle">blurred, sea at 0</text>
+<text class="s f " x="892.0" y="208" text-anchor="middle">seed_ref_dem.tif</text>
+<rect class="p" x="1000" y="148" width="176" height="72" rx="6"/>
+<text class="t " x="1088.0" y="170" text-anchor="middle">mask_where</text>
+<text class="s " x="1088.0" y="189" text-anchor="middle">unstable → nodata</text>
+<text class="s f " x="1088.0" y="208" text-anchor="middle">masked_ref_dem.tif</text>
+<rect class="p" x="1196" y="148" width="176" height="72" rx="6"/>
+<text class="t " x="1284.0" y="170" text-anchor="middle">warp ortho</text>
+<text class="s " x="1284.0" y="189" text-anchor="middle">averaged to gcp.res (12 m)</text>
+<text class="s f " x="1284.0" y="208" text-anchor="middle">ortho.tif</text>
+<path class="w" d="M784 184H802" marker-end="url(#a)"/>
+<path class="w" d="M304.0 240V272" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="260" text-anchor="start">images, seed_ref_dem</text>
+<rect class="zone" x="1" y="272" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="314" text-anchor="start">1 · camera-init</text>
+<text class="s f" x="20" y="336" text-anchor="start">01_camera_init/</text>
+<text class="s" x="20" y="356" text-anchor="start"></text>
+<rect class="k" x="216" y="292" width="176" height="72" rx="6"/>
+<text class="t k" x="304.0" y="314" text-anchor="middle">cam_gen</text>
+<text class="s k" x="304.0" y="333" text-anchor="middle">OpticalBar from corners</text>
+<text class="s f k" x="304.0" y="352" text-anchor="middle">cameras/*.tsai</text>
+<rect class="p" x="412" y="292" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="314" text-anchor="middle">mapproject</text>
+<text class="s " x="500.0" y="333" text-anchor="middle">on seed_ref_dem</text>
+<text class="s f " x="500.0" y="352" text-anchor="middle">map/*.map.tif</text>
+<path class="w" d="M392 328H410" marker-end="url(#a)"/>
+<path class="w" d="M304.0 384V416" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="404" text-anchor="start">mapprojected images, ortho, ref_dem</text>
+<rect class="zone" x="1" y="416" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="458" text-anchor="start">2 · gcp</text>
+<text class="s f" x="20" y="480" text-anchor="start">02_gcp/</text>
+<text class="s" x="20" y="500" text-anchor="start"></text>
+<rect class="p" x="216" y="436" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="458" text-anchor="middle">crop + equalize</text>
+<text class="s " x="304.0" y="477" text-anchor="middle">ortho around each image</text>
+<text class="s f " x="304.0" y="496" text-anchor="middle">inputs/*_ortho.tif</text>
+<rect class="p" x="412" y="436" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="458" text-anchor="middle">warp + equalize</text>
+<text class="s " x="500.0" y="477" text-anchor="middle">image averaged to gcp.res</text>
+<text class="s f " x="500.0" y="496" text-anchor="middle">inputs/*.map.tif</text>
+<rect class="p" x="608" y="436" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="458" text-anchor="middle">gcp_gen × 2</text>
+<text class="s " x="696.0" y="477" text-anchor="middle">OBALoG and SIFT</text>
+<text class="s f " x="696.0" y="496" text-anchor="middle">&lt;detector&gt;/*/run.gcp</text>
+<path class="w" d="M588 472H606" marker-end="url(#a)"/>
+<rect class="p" x="804" y="436" width="176" height="72" rx="6"/>
+<text class="t " x="892.0" y="458" text-anchor="middle">merge_gcp_files</text>
+<text class="s " x="892.0" y="477" text-anchor="middle">σ 30 m, ids per image</text>
+<text class="s f " x="892.0" y="496" text-anchor="middle">gcp/*.gcp</text>
+<path class="w" d="M784 472H802" marker-end="url(#a)"/>
+<path class="w" d="M304.0 528V560" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="548" text-anchor="start">GCPs, initial cameras</text>
+<rect class="zone" x="1" y="560" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="602" text-anchor="start">3 · bundle-adjust</text>
+<text class="s f" x="20" y="624" text-anchor="start">03_bundle_adjust/</text>
+<text class="s" x="20" y="644" text-anchor="start">whole strip</text>
+<rect class="p" x="216" y="580" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="602" text-anchor="middle">bundle_adjust</text>
+<text class="s " x="304.0" y="621" text-anchor="middle">0 iterations: matching</text>
+<text class="s f " x="304.0" y="640" text-anchor="middle">matches/</text>
+<rect class="p" x="412" y="580" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="602" text-anchor="middle">filter matches</text>
+<text class="s " x="500.0" y="621" text-anchor="middle">offsets on the ground</text>
+<text class="s f " x="500.0" y="640" text-anchor="middle">filtered_matches/</text>
+<path class="w" d="M392 616H410" marker-end="url(#a)"/>
+<rect class="k" x="608" y="580" width="176" height="72" rx="6"/>
+<text class="t k" x="696.0" y="602" text-anchor="middle">bundle_adjust</text>
+<text class="s k" x="696.0" y="621" text-anchor="middle">GCPs + ref_dem heights</text>
+<text class="s f k" x="696.0" y="640" text-anchor="middle">ba/run-*.tsai</text>
+<path class="w" d="M588 616H606" marker-end="url(#a)"/>
+<rect class="p" x="804" y="580" width="176" height="72" rx="6"/>
+<text class="t " x="892.0" y="602" text-anchor="middle">mapproject</text>
+<text class="s " x="892.0" y="621" text-anchor="middle">on seed_ref_dem</text>
+<text class="s f " x="892.0" y="640" text-anchor="middle">map/*.map.tif</text>
+<path class="w" d="M784 616H802" marker-end="url(#a)"/>
+<rect class="p" x="1000" y="580" width="176" height="72" rx="6"/>
+<text class="t " x="1088.0" y="602" text-anchor="middle">quick_measure</text>
+<text class="s " x="1088.0" y="621" text-anchor="middle">check of each pair</text>
+<text class="s f " x="1088.0" y="640" text-anchor="middle">pair_checks.csv</text>
+<path class="w" d="M980 616H998" marker-end="url(#a)"/>
+<path class="w" d="M304.0 672V704" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="692" text-anchor="start">adjusted cameras + mapprojected images</text>
+<rect class="zone" x="1" y="704" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="746" text-anchor="start">4 · stereo-dem</text>
+<text class="s f" x="20" y="768" text-anchor="start">04_stereo_dem/</text>
+<text class="s" x="20" y="788" text-anchor="start">per pair (--pair)</text>
+<rect class="p" x="216" y="724" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="746" text-anchor="middle">parallel_stereo</text>
+<text class="s " x="304.0" y="765" text-anchor="middle">asp_mgm, forward/aft</text>
+<text class="s f " x="304.0" y="784" text-anchor="middle">*/stereo/run-PC.tif</text>
+<rect class="p" x="412" y="724" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="746" text-anchor="middle">point2dem</text>
+<text class="s " x="500.0" y="765" text-anchor="middle">gridded DEM</text>
+<text class="s f " x="500.0" y="784" text-anchor="middle">*/dem/run-DEM.tif</text>
+<path class="w" d="M392 760H410" marker-end="url(#a)"/>
+<rect class="p" x="608" y="724" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="746" text-anchor="middle">geodiff</text>
+<text class="s " x="696.0" y="765" text-anchor="middle">vs masked_ref_dem</text>
+<text class="s f " x="696.0" y="784" text-anchor="middle">*/dem/run-diff.tif</text>
+<path class="w" d="M588 760H606" marker-end="url(#a)"/>
+<path class="w" d="M304.0 816V848" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="836" text-anchor="start">pair DEMs</text>
+<rect class="zone" x="1" y="848" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="890" text-anchor="start">5 · mosaic</text>
+<text class="s f" x="20" y="912" text-anchor="start">05_mosaic/</text>
+<text class="s" x="20" y="932" text-anchor="start">whole strip</text>
+<rect class="p" x="216" y="868" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="890" text-anchor="middle">dem_mosaic</text>
+<text class="s " x="304.0" y="909" text-anchor="middle">all pair DEMs</text>
+<text class="s f " x="304.0" y="928" text-anchor="middle">dem/run-DEM.tif</text>
+<rect class="p" x="412" y="868" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="890" text-anchor="middle">geodiff</text>
+<text class="s " x="500.0" y="909" text-anchor="middle">vs masked_ref_dem</text>
+<text class="s f " x="500.0" y="928" text-anchor="middle">dem/run-diff.tif</text>
+<path class="w" d="M392 904H410" marker-end="url(#a)"/>
+<rect class="p" x="608" y="868" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="890" text-anchor="middle">dem_report</text>
+<text class="s " x="696.0" y="909" text-anchor="middle">pairs and mosaic</text>
+<text class="s f " x="696.0" y="928" text-anchor="middle">dem_stats.csv</text>
+<path class="w" d="M588 904H606" marker-end="url(#a)"/>
+<path class="w" d="M304.0 960V992" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="980" text-anchor="start">pair DEMs and dense matches of step 4, cameras of step 3</text>
+<rect class="zone" x="1" y="992" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="1034" text-anchor="start">6 · refine</text>
+<text class="s f" x="20" y="1056" text-anchor="start">06_refine/</text>
+<text class="s" x="20" y="1076" text-anchor="start">whole strip</text>
+<rect class="p" x="216" y="1012" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="1034" text-anchor="middle">warp + hillshade</text>
+<text class="s " x="304.0" y="1053" text-anchor="middle">ref_dem on the DEM grid</text>
+<text class="s f " x="304.0" y="1072" text-anchor="middle">dem2gcp/*/*-hs.tif</text>
+<rect class="p" x="412" y="1012" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="1034" text-anchor="middle">correlate</text>
+<text class="s " x="500.0" y="1053" text-anchor="middle">DEM vs reference</text>
+<text class="s f " x="500.0" y="1072" text-anchor="middle">correlation/run-F.tif</text>
+<path class="w" d="M392 1048H410" marker-end="url(#a)"/>
+<rect class="p" x="608" y="1012" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="1034" text-anchor="middle">mask + dem2gcp</text>
+<text class="s " x="696.0" y="1053" text-anchor="middle">dense GCPs, σ 50 m</text>
+<text class="s f " x="696.0" y="1072" text-anchor="middle">gcp/*.gcp</text>
+<path class="w" d="M588 1048H606" marker-end="url(#a)"/>
+<rect class="k" x="804" y="1012" width="176" height="72" rx="6"/>
+<text class="t k" x="892.0" y="1034" text-anchor="middle">bundle_adjust</text>
+<text class="s k" x="892.0" y="1053" text-anchor="middle">all intrinsics float</text>
+<text class="s f k" x="892.0" y="1072" text-anchor="middle">ba/run-run-*.tsai</text>
+<path class="w" d="M784 1048H802" marker-end="url(#a)"/>
+<rect class="p" x="1000" y="1012" width="176" height="72" rx="6"/>
+<text class="t " x="1088.0" y="1034" text-anchor="middle">mapproject</text>
+<text class="s " x="1088.0" y="1053" text-anchor="middle">on seed_ref_dem</text>
+<text class="s f " x="1088.0" y="1072" text-anchor="middle">map/*.map.tif</text>
+<path class="w" d="M980 1048H998" marker-end="url(#a)"/>
+<path class="w" d="M304.0 1104V1136" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="1124" text-anchor="start">refined cameras + mapprojected images</text>
+<rect class="zone" x="1" y="1136" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="1178" text-anchor="start">7 · refine-stereo-dem</text>
+<text class="s f" x="20" y="1200" text-anchor="start">07_refine_stereo_dem/</text>
+<text class="s" x="20" y="1220" text-anchor="start">per pair (--pair)</text>
+<rect class="p" x="216" y="1156" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="1178" text-anchor="middle">parallel_stereo</text>
+<text class="s " x="304.0" y="1197" text-anchor="middle">same options as step 4</text>
+<text class="s f " x="304.0" y="1216" text-anchor="middle">*/stereo/run-PC.tif</text>
+<rect class="p" x="412" y="1156" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="1178" text-anchor="middle">point2dem</text>
+<text class="s " x="500.0" y="1197" text-anchor="middle">gridded DEM</text>
+<text class="s f " x="500.0" y="1216" text-anchor="middle">*/dem/run-DEM.tif</text>
+<path class="w" d="M392 1192H410" marker-end="url(#a)"/>
+<rect class="p" x="608" y="1156" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="1178" text-anchor="middle">geodiff</text>
+<text class="s " x="696.0" y="1197" text-anchor="middle">vs masked_ref_dem</text>
+<text class="s f " x="696.0" y="1216" text-anchor="middle">*/dem/run-diff.tif</text>
+<path class="w" d="M588 1192H606" marker-end="url(#a)"/>
+<path class="w" d="M304.0 1248V1280" marker-end="url(#a)"/>
+<text class="lab" x="316.0" y="1268" text-anchor="start">refined pair DEMs</text>
+<rect class="zone" x="1" y="1280" width="1390" height="112" rx="10"/>
+<text class="z" x="20" y="1322" text-anchor="start">8 · refine-mosaic</text>
+<text class="s f" x="20" y="1344" text-anchor="start">08_refine_mosaic/</text>
+<text class="s" x="20" y="1364" text-anchor="start">whole strip</text>
+<rect class="p" x="216" y="1300" width="176" height="72" rx="6"/>
+<text class="t " x="304.0" y="1322" text-anchor="middle">dem_mosaic</text>
+<text class="s " x="304.0" y="1341" text-anchor="middle">all pair DEMs</text>
+<text class="s f " x="304.0" y="1360" text-anchor="middle">dem/run-DEM.tif</text>
+<rect class="p" x="412" y="1300" width="176" height="72" rx="6"/>
+<text class="t " x="500.0" y="1322" text-anchor="middle">geodiff</text>
+<text class="s " x="500.0" y="1341" text-anchor="middle">vs masked_ref_dem</text>
+<text class="s f " x="500.0" y="1360" text-anchor="middle">dem/run-diff.tif</text>
+<path class="w" d="M392 1336H410" marker-end="url(#a)"/>
+<rect class="p" x="608" y="1300" width="176" height="72" rx="6"/>
+<text class="t " x="696.0" y="1322" text-anchor="middle">dem_report</text>
+<text class="s " x="696.0" y="1341" text-anchor="middle">pairs and mosaic</text>
+<text class="s f " x="696.0" y="1360" text-anchor="middle">dem_stats.csv</text>
+<path class="w" d="M588 1336H606" marker-end="url(#a)"/>
+<text class="s" x="20" y="1428" text-anchor="start">Pink: the cameras change. Dashed: input set in the configuration. Output paths are relative to the step folder.</text>
+</svg>
