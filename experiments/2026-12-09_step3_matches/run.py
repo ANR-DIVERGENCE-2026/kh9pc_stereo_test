@@ -17,6 +17,7 @@ import rasterio
 from pyproj import Transformer
 from rasterio.transform import rowcol
 
+from kh9pc_stereo import run_log
 from kh9pc_stereo.bundle import bundle_adjust, read_pointmap
 from kh9pc_stereo.evaluation import camera_summary, check_cameras, quick_measure, sample_dem
 from kh9pc_stereo.files import atomic_output, skip_existing
@@ -24,7 +25,6 @@ from kh9pc_stereo.gcp import read_gcp, remove_unstable_gcps
 from kh9pc_stereo.matches import filter_matches_on_ground, read_match_file
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import dem_figure, save_figure
-from kh9pc_stereo.shell import log_commands_to
 
 CONFIG = PipelineConfig.from_toml(Path(__file__).resolve().parents[2] / "configs/iceland_D3C1216-200533.toml")
 OUTPUT_DIR = Path("/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/step3_matches")
@@ -288,7 +288,5 @@ def _draw_stats() -> pd.DataFrame:
 if __name__ == "__main__":
     stage, *args = sys.argv[1:]
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    header = f"\n# ===== {datetime.now():%Y-%m-%d %H:%M:%S} run.py {shlex.join(sys.argv[1:])}\n"
-    header += f"export PATH={shlex.quote(str(CONFIG.asp_bin_dir))}:$PATH\n"
-    log_commands_to(OUTPUT_DIR / "commands.sh", header)
+    run_log.start(OUTPUT_DIR, f"run.py {shlex.join(sys.argv[1:])}", CONFIG.asp_bin_dir)
     {"draw": draw, "run": run, "report": report, "figures": figures}[stage](*map(int, args))

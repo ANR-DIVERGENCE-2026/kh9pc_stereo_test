@@ -15,7 +15,7 @@ experiments/YYYY-MM-DD_topic/
 - `run.py` only calls `kh9pc_stereo`. What the toolbox lacks is added to it, not copied into the campaign.
 - The ASP options a campaign varies go through the `options` argument of the functions, or through a configuration derived from `PipelineConfig`. A function is never copied to change one option.
 - To start from outputs of the reference pipeline, read their paths with `PipelineConfig.path`.
-- `run.py` calls `kh9pc_stereo.shell.log_commands_to(<output directory>/commands.sh, header)` at startup, to keep track of the commands run, as the pipeline does. Its `context` argument (what the run processes) goes into the `session` record of `resources.jsonl`, which holds the time and memory of each command.
+- `run.py` calls `kh9pc_stereo.run_log.start(<output directory>, title, bin_dir)` at startup, as the pipeline does: the commands run go to `commands.sh` there, their time and memory to `resources.jsonl`. Its `context` argument (what the run processes) goes into the `session` record of the latter.
 - Results are summarized in a report `docs/reports/YYYY-MM-DD_topic.md`, listed in `docs/README.md`.
 
 ## Slurm

@@ -2,12 +2,12 @@
 
 import logging
 import shlex
-from datetime import datetime
 from pathlib import Path
 
 import click
 import rasterio
 
+from kh9pc_stereo import run_log
 from kh9pc_stereo.pipeline import project
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.pipeline.steps import (
@@ -22,7 +22,6 @@ from kh9pc_stereo.pipeline.steps import (
     stereo_dem,
 )
 from kh9pc_stereo.reference import download_esri_ortho
-from kh9pc_stereo.shell import log_commands_to
 
 STEPS = [init, camera_init, gcp, bundle_adjust, stereo_dem, mosaic, refine, refine_stereo_dem, refine_mosaic]
 # Steps that process each stereo pair on its own, and so accept --pair
@@ -117,14 +116,11 @@ def stereo(
             message = f"neither a stereo pair of the strip nor an index below {len(pair_ids)}: {pair}"
             raise click.BadParameter(message, param_hint="--pair")
 
-    header = f"\n# ===== {datetime.now():%Y-%m-%d %H:%M:%S} kh9pc stereo -c {config_file.resolve()}"
-    header += f" {shlex.join(map(str, steps))}"
-    header += f" --pair {pair_id}" if pair_id else ""
-    header += " --overwrite" if overwrite else ""
-    header += f" --threads {threads}\n" if threads else "\n"
-    if config.asp_bin_dir is not None:
-        header += f"export PATH={shlex.quote(str(config.asp_bin_dir))}:$PATH\n"
-    log_commands_to(config.output_dir / "commands.sh", header, _run_context(config, steps, pair_id))
+    title = f"kh9pc stereo -c {config_file.resolve()} {shlex.join(map(str, steps))}"
+    title += f" --pair {pair_id}" if pair_id else ""
+    title += " --overwrite" if overwrite else ""
+    title += f" --threads {threads}" if threads else ""
+    run_log.start(config.output_dir, title, config.asp_bin_dir, _run_context(config, steps, pair_id))
 
     for step in steps:
         if pair_id is None:
