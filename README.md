@@ -6,7 +6,6 @@ The repository holds:
 
 - `src/kh9pc_stereo/`: the **toolbox**, functions taking paths and options, with no global configuration. Test campaigns call them instead of reimplementing them.
 - `src/kh9pc_stereo/pipeline/`: the **reference pipeline**, which chains these tools on a strip described by a TOML file.
-- `configs/`: one TOML file per processed strip.
 - `experiments/`: the **test campaigns**, one per folder.
 - `docs/`: reports, methods and literature notes (see `docs/README.md`).
 
@@ -23,6 +22,14 @@ mamba activate kh9pc_stereo
 
 `environment.yml` installs the dependencies from conda-forge, including GDAL and its command-line tools, then the package itself in editable mode. In an existing environment that already has these dependencies, `pip install -e .` is enough.
 
+To use the package without cloning the repository (Python 3.11 or later):
+
+```bash
+pip install git+https://github.com/ANR-DIVERGENCE-2026/kh9pc_stereo_test.git
+```
+
+`pip` does not install the GDAL command-line tools the pipeline calls (`gdal_translate`, `gdalwarp`, `gdaldem`): they must be on the `PATH`, e.g. from conda-forge (`gdal`) or a system package.
+
 ### Ames Stereo Pipeline
 
 ASP is not a Python dependency. Download a release or a daily build from the [StereoPipeline releases](https://github.com/NeoGeographyToolkit/StereoPipeline/releases), extract it, and set `asp_bin_dir` in the configuration to its `bin/` directory. Without `asp_bin_dir`, the ASP tools found on the `PATH` are used.
@@ -33,16 +40,18 @@ The current recipe needs ASP 3.8 (development build of 2 December 2026 or later)
 
 ## Reference pipeline
 
+A configuration is not versioned in this repository: keep it in the output directory it describes, as `<output_dir>/strip.toml`. `kh9pc create <strip.toml>` writes one to fill in (add its `entity_ids`).
+
 ```bash
-kh9pc stereo -c configs/iceland_D3C1216-200533.toml          # all steps
-kh9pc stereo -c configs/iceland_D3C1216-200533.toml 0 1 2    # init, camera-init, gcp
-kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 --overwrite
-kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 --pair pair_D3C1216-200533_F014-A015   # one pair, by id
-kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 -p 1      # or by index
-kh9pc stereo -c configs/iceland_D3C1216-200533.toml --threads 16   # threads of each ASP tool
+kh9pc stereo -c <output_dir>/strip.toml          # all steps
+kh9pc stereo -c <output_dir>/strip.toml 0 1 2    # init, camera-init, gcp
+kh9pc stereo -c <output_dir>/strip.toml 4 --overwrite
+kh9pc stereo -c <output_dir>/strip.toml 4 --pair pair_D3C1216-200533_F014-A015   # one pair, by id
+kh9pc stereo -c <output_dir>/strip.toml 4 -p 1      # or by index
+kh9pc stereo -c <output_dir>/strip.toml --threads 16   # threads of each ASP tool
 ```
 
-Without `-c`/`--config`, `stereo`, `pairs` and `prepare-stereo` take the only `.toml` of the current directory, and fail if there is none or several.
+Without `-c`/`--config`, `stereo`, `pairs`, `prepare-stereo` and `add-hpc` take the only `.toml` of the current directory, and fail if there is none or several.
 
 | Step | Content |
 |---|---|
@@ -71,13 +80,27 @@ Existing outputs are skipped unless `--overwrite` is given. Each output is writt
 
 ### Slurm
 
-A whole strip can exceed the 48 h limit of a Slurm job at high resolution. `scripts/submit_strip.sh <strip.toml>`, run on the login node, submits it as five chained jobs, with steps 4 and 7 as one array task per pair:
+A whole strip can exceed the 48 h limit of a Slurm job at high resolution. `kh9pc add-hpc slurm` writes `slurm/submit_strip.sh` beside a project configuration (see below). Run on the login node, once `prepare-stereo` is done, this script submits one strip of the project, given by id or index, as five chained jobs, with steps 4 and 7 as one array task per pair, and their logs in `slurm/logs/`:
+
+Each user can put their environment in `~/.config/kh9pc/env.sh`, which the script and each of its jobs source if it exists. It applies to all projects and is not replaced by `add-hpc --overwrite`. It is a bash script (`~/.bashrc` is not sourced, aliases are not available), for example:
+
+```bash
+eval "$(micromamba shell hook --shell bash)"
+micromamba activate kh9pc_stereo
+```
+
+Without this file, activate the environment in the shell before running the script: by default, the jobs inherit it (not with `SBATCH_EXPORT=NONE`, where the file is required).
+
+```bash
+kh9pc add-hpc slurm -c <output_dir>/project.toml    # --overwrite replaces the script, and your edits to it
+<output_dir>/slurm/submit_strip.sh 0                # the strip 0
+```
 
 ```
 0 1 2 3  ->  4 --pair <id> (array)  ->  5 6  ->  7 --pair <id> (array)  ->  8
 ```
 
-Its resources (16 CPU, 64 GB, 48 h per job) are a starting point, to size from `resources.jsonl`; more than 78 GB needs `--qos=largemem`.
+The script holds the absolute path of the configuration, so write it again if the project moves. Edit it for your cluster: the account and partition in `options`, and the resources of each job (16 CPU, 64 GB, 48 h each as a starting point, to size from `resources.jsonl`; more than 78 GB needs `--qos=largemem`).
 
 ### Logs
 
@@ -87,14 +110,14 @@ The resources of each command go to `resources.jsonl` beside `commands.sh`, one 
 
 ### Projects of several strips
 
-A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (example: `configs/iceland_project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own, either with its `strip.toml` or with the project configuration and `-s`/`--strip`, given the strip id or its index in the `strips` layer of `strips.gpkg` (both read `strip.toml`). `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
+A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (kept there as `project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own, either with its `strip.toml` or with the project configuration and `-s`/`--strip`, given the strip id or its index in the `strips` layer of `strips.gpkg` (both read `strip.toml`). `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
 
 ```bash
-kh9pc create configs/my_project.toml                    # then fill in the paths
-kh9pc prepare-stereo -c configs/iceland_project.toml               # existing strip.toml are kept
-kh9pc prepare-stereo -c configs/iceland_project.toml --overwrite   # rewrite them
-kh9pc stereo -c configs/iceland_project.toml -s strip_D3C1216-200533_014-016    # a strip of the project, by id
-kh9pc stereo -c configs/iceland_project.toml -s 0 4 -p 1                        # or by index
+kh9pc create <output_dir>/project.toml                  # then fill in the paths
+kh9pc prepare-stereo -c <output_dir>/project.toml               # existing strip.toml are kept
+kh9pc prepare-stereo -c <output_dir>/project.toml --overwrite   # rewrite them
+kh9pc stereo -c <output_dir>/project.toml -s strip_D3C1216-200533_014-016    # a strip of the project, by id
+kh9pc stereo -c <output_dir>/project.toml -s 0 4 -p 1                        # or by index
 kh9pc stereo -c <output_dir>/strip_D3C1216-200533_014-016/strip.toml            # or by its own configuration
 ```
 

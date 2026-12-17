@@ -140,12 +140,15 @@ def _run_context(config: PipelineConfig, steps: list[int], pair_id: str | None) 
 
 @cli.command()
 @config_option
-def pairs(config_file: Path) -> None:
+@click.option("-s", "--strip", help="Take --config as a project and print the pairs of this strip: its id or index.")
+def pairs(config_file: Path, strip: str | None) -> None:
     """Print the stereo pairs of the strip described by the configuration, one pair id per line.
 
     The line number, from 0, is the index accepted by kh9pc stereo --pair. The pairs come from the footprints, so
     the list is known before step 0, e.g. to size a Slurm array over steps 4 and 7.
     """
+    if strip is not None:
+        config_file = project.strip_config_file(config_file, strip)
     click.echo("\n".join(PipelineConfig.from_toml(config_file).pair_images))
 
 
@@ -172,6 +175,28 @@ def create(project_file: Path, overwrite: bool) -> None:
     """Write a project configuration to PROJECT_FILE, with the input paths left to fill in."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     project.create_project(project_file, overwrite)
+
+
+@cli.command()
+@click.argument("scheduler", type=click.Choice(["slurm"]))
+@config_option
+@overwrite_option
+def add_hpc(scheduler: str, config_file: Path, overwrite: bool) -> None:
+    """Write the job script of a project into the SCHEDULER directory beside its configuration.
+
+    Run the script on the login node with a strip id or index: it submits the pipeline on that strip as chained jobs,
+    with one array task per pair.
+    """
+    script = config_file.resolve().parent / scheduler / "submit_strip.sh"
+    if script.exists() and not overwrite:
+        raise click.UsageError(f"{script} already exists, use --overwrite to replace it")
+    template = (Path(__file__).parent / "templates" / scheduler / "submit_strip.sh").read_text()
+    script.parent.mkdir(exist_ok=True)
+    for name, value in {"config_file": config_file.resolve(), "log_dir": script.parent / "logs"}.items():
+        template = template.replace(f"{{{{ {name} }}}}", str(value))
+    script.write_text(template)
+    script.chmod(0o755)
+    click.echo(f"wrote {script}")
 
 
 @cli.command()

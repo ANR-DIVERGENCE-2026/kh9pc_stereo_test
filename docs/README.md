@@ -25,7 +25,7 @@ All measures use the reference DEM, which also serves in the adjustment: they ar
 
 ## To do
 
-1. Sub8: the full chain at 1/8 resolution on the Iceland strip (`configs/iceland_D3C1216-200533_sub8.toml`, running with GCPs matched at 6 m, OBALoG only), to compare with sub16; then a sub8 run with GCPs matched at 12 m (`gcp.res`), to compare with it.
+1. Sub8: the full chain at 1/8 resolution on the Iceland strip (`/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub8/strip.toml`, running with GCPs matched at 6 m, OBALoG only), to compare with sub16; then a sub8 run with GCPs matched at 12 m (`gcp.res`), to compare with it.
 2. Test other strips, starting with the Alps.
 
 ## Documents

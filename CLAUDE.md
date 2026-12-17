@@ -17,13 +17,15 @@ No unit tests in this repository (the user's choice): the code is checked by run
 The README documents the install (`environment.yml`, micromamba environment `kh9pc_stereo`, package installed by `pip install -e .`); the user works in that environment. The default `python` on PATH is the one bundled with ASP and lacks the dependencies.
 
 ```bash
-micromamba run -n kh9pc_stereo kh9pc stereo -c configs/iceland_D3C1216-200533.toml          # all steps
-micromamba run -n kh9pc_stereo kh9pc stereo -c configs/iceland_D3C1216-200533.toml 3 4 --overwrite
-micromamba run -n kh9pc_stereo kh9pc stereo -c configs/iceland_D3C1216-200533.toml 4 -p pair_D3C1216-200533_F014-A015
-micromamba run -n kh9pc_stereo kh9pc prepare-stereo -c configs/iceland_project.toml          # one strip.toml per strip
+micromamba run -n kh9pc_stereo kh9pc stereo -c <output_dir>/strip.toml          # all steps
+micromamba run -n kh9pc_stereo kh9pc stereo -c <output_dir>/strip.toml 3 4 --overwrite
+micromamba run -n kh9pc_stereo kh9pc stereo -c <output_dir>/strip.toml 4 -p pair_D3C1216-200533_F014-A015
+micromamba run -n kh9pc_stereo kh9pc prepare-stereo -c <project.toml>          # one strip.toml per strip
 ```
 
-Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `mosaic`, 6 `refine`, 7 `refine-stereo-dem`, 8 `refine-mosaic`, always run in that order, each in its own directory `0N_<step>`. A step works either per pair (4 and 7, which accept `--pair`, an id or an index, so that each `parallel_stereo` fits in a Slurm job) or on the whole strip, never both. `scripts/submit_strip.sh` chains them as Slurm jobs, with an array over the pairs listed by `kh9pc pairs`. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
+Steps: 0 `init`, 1 `camera-init`, 2 `gcp`, 3 `bundle-adjust`, 4 `stereo-dem`, 5 `mosaic`, 6 `refine`, 7 `refine-stereo-dem`, 8 `refine-mosaic`, always run in that order, each in its own directory `0N_<step>`. A step works either per pair (4 and 7, which accept `--pair`, an id or an index, so that each `parallel_stereo` fits in a Slurm job) or on the whole strip, never both. The script written by `kh9pc add-hpc slurm` (template in `pipeline/templates/slurm/`) chains them as Slurm jobs, with an array over the pairs listed by `kh9pc pairs`. Do not run pipeline steps, ASP tools or campaigns unless asked: the user runs them, through Slurm.
+
+Configurations are not versioned here: each lives in the output directory it describes, as `strip.toml` or `project.toml` (the Iceland ones are under `/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/`).
 
 ## Architecture
 

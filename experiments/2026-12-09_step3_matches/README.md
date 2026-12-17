@@ -15,7 +15,7 @@ The pipeline outputs this campaign read (steps 3 and 4, before the filter) were 
 
 ## Inputs
 
-Outputs of the reference pipeline (`configs/iceland_D3C1216-200533.toml`), read in place through `PipelineConfig.path`:
+Outputs of the reference pipeline (`/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub16/strip.toml`), read in place through `PipelineConfig.path`:
 
 - steps 0 to 2: images, initial cameras and their mapprojected images, `ref_dem`, `masked_ref_dem`, GCPs;
 - step 3: only its overlap list;
@@ -73,8 +73,7 @@ From this directory:
 
 ```bash
 OUT=/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/step3_matches
-REPO=$(git rev-parse --show-toplevel)
-PIPELINE="micromamba run -n kh9pc_stereo kh9pc-stereo $REPO/configs/iceland_D3C1216-200533.toml"
+PIPELINE="micromamba run -n kh9pc_stereo kh9pc-stereo /mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub16/strip.toml"
 WRAP="--account=cryodyn --partition=calcul --export=ALL,MPLBACKEND=Agg,PYTHONUNBUFFERED=1"
 mkdir -p $OUT/logs
 p3=$(sbatch --parsable -J sm_pipeline_0-3 $WRAP --cpus-per-task=16 --mem=40G --time=06:00:00 \

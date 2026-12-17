@@ -1,10 +1,9 @@
-# Iceland strip D3C1216-200533, frames 014 to 016, at 1/8 resolution: the recipe of the sub16 configuration, unchanged.
-# The tool options keep the defaults of kh9pc_stereo.pipeline.config, the current recipe.
+# Test of block matching stereo (asp_bm) on the Iceland strip at 1/16, against the asp_mgm run in kh9pc_stereo/sub16.
+# Steps 4 to 8 only: 00_init and the step 3 cameras and maps are copied from sub16.
 
-output_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub8"
+output_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub16_asp_bm"
 # ASP 3.8 daily build of 11 December 2026 (the recipe needs a build of 2 December 2026 or later: it fails with 3.7.0)
 asp_bin_dir = "/home/godinlu/StereoPipeline-3.8.0-alpha-2026-12-11-x86_64-Linux/bin"
-sub_res = 8
 
 images_dir = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/preprocessed/final"
 scenes_metadata_file = "/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/data/metadata/scenes_metadata.gpkg"
@@ -19,4 +18,14 @@ entity_ids = [
     "D3C1216-200533F014",
     "D3C1216-200533F015",
     "D3C1216-200533F016",
+]
+
+[stereo]
+parallel_stereo_options = [
+    "--alignment-method", "none",
+    "--stereo-algorithm", "asp_bm",
+    "--corr-kernel", "21", "21",
+    "--subpixel-mode", "1",
+    "--num-matches-from-disparity", "40000",
+    "--edge-buffer-size", "0",
 ]

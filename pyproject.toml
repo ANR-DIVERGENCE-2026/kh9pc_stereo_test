@@ -28,5 +28,8 @@ dependencies = [
     "xdem",
 ]
 
+[tool.setuptools.package-data]
+kh9pc_stereo = ["pipeline/templates/**/*.sh"]
+
 [project.scripts]
 kh9pc = "kh9pc_stereo.pipeline.cli:cli"

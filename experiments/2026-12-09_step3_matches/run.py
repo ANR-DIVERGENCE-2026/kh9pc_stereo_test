@@ -26,7 +26,9 @@ from kh9pc_stereo.matches import filter_matches_on_ground, read_match_file
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.plotting import dem_figure, save_figure
 
-CONFIG = PipelineConfig.from_toml(Path(__file__).resolve().parents[2] / "configs/iceland_D3C1216-200533.toml")
+CONFIG = PipelineConfig.from_toml(
+    Path("/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/kh9pc_stereo/sub16/strip.toml")
+)
 OUTPUT_DIR = Path("/mnt/summer/USERS/DEHECQA/DIVERGENCE/tests/iceland-pc/step3_matches")
 
 # Draw 0 uses the deterministic kmeans matcher, like the frozen matches of ba_test; the others use the default,
