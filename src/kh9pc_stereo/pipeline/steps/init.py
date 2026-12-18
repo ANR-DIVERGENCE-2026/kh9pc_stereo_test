@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import geopandas as gpd
 import rasterio
 from matplotlib.figure import Figure
 from rasterio.warp import transform_bounds
@@ -10,7 +11,7 @@ from shapely.geometry import box
 
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.pipeline.config import PipelineConfig
-from kh9pc_stereo.plotting import plot_dem_on_ax, save_figure
+from kh9pc_stereo.plotting import plot_dem_on_ax, plot_ortho_on_ax, save_figure
 from kh9pc_stereo.raster import downsample, mask_where, warp_to_bounds
 from kh9pc_stereo.reference import crop_dem_to_geometries, make_seed_dem
 
@@ -58,6 +59,11 @@ def run(config: PipelineConfig) -> None:
         with atomic_output(ortho) as tmp:
             warp_to_bounds(config.ortho_file, tmp, config.crs.to_string(), config.ortho_bounds, config.gcp_res)
 
+    ortho_plot = config.path("init", "ortho_plot")
+    if not skip_existing(ortho_plot, overwrite):
+        with atomic_output(ortho_plot) as tmp:
+            save_figure(_ortho_figure(ortho, config.footprints.to_crs(config.crs)), tmp)
+
     for entity_id in config.entity_ids:
         image = config.path("init", "image", entity_id=entity_id)
         if not skip_existing(image, overwrite):
@@ -81,4 +87,14 @@ def _ref_dems_figure(ref_dem: Path, seed_dem: Path, masked_dem: Path) -> Figure:
     plot_dem_on_ax(axes[0], ref_dem, title="Reference DEM")
     plot_dem_on_ax(axes[1], seed_dem, title="Seed DEM: blurred, sea at 0, used for mapprojection")
     plot_dem_on_ax(axes[2], masked_dem, title="Reference DEM on stable terrain")
+    return fig
+
+
+def _ortho_figure(ortho: Path, footprints: gpd.GeoDataFrame) -> Figure:
+    """Figure of the orthoimage with the footprints of the images."""
+    fig, ax = plt.subplots(figsize=(12, 8))
+    plot_ortho_on_ax(ax, ortho, title="Orthoimage used for the GCPs, with the footprints of the images")
+    footprints.boundary.plot(ax=ax, color="C1", linewidth=1)
+    for entity_id, footprint in footprints.geometry.items():
+        ax.annotate(entity_id, footprint.centroid.coords[0], ha="center", color="C1", fontsize=7)
     return fig

@@ -44,6 +44,7 @@ OUTPUTS: dict[Step, dict[str, str]] = {
         "masked_ref_dem": "00_init/masked_ref_dem.tif",
         "ref_dem_plot": "00_init/plots/ref_dems.png",
         "ortho": "00_init/ortho.tif",
+        "ortho_plot": "00_init/plots/ortho.png",
         "image": "00_init/images/{entity_id}.tif",
     },
     "camera-init": {

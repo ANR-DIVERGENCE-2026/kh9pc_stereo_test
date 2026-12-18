@@ -55,7 +55,7 @@ Without `-c`/`--config`, `stereo`, `pairs`, `prepare-stereo` and `add-hpc` take 
 
 | Step | Content |
 |---|---|
-| 0 `init` | every pair of overlapping images (`pairs.geojson`, filtered by the later steps), reference DEM cropped, blurred ("seed") and masked; orthoimage averaged to the GCP resolution (`gcp.res`, 12 m); downsampled images |
+| 0 `init` | every pair of overlapping images (`pairs.geojson`, filtered by the later steps), reference DEM cropped, blurred ("seed") and masked; orthoimage averaged to the GCP resolution (`gcp.res`, 12 m) and plotted with the footprints; downsampled images |
 | 1 `camera-init` | initial OpticalBar cameras from the image corners (`cam_gen`), mapprojection |
 | 2 `gcp` | mapprojected images averaged to the GCP resolution, local contrast equalization, `gcp_gen` with OBALoG and SIFT merged; GCPs in pixels of the images |
 | 3 `bundle-adjust` | joint adjustment of the whole strip; summary per image and quick measure per pair |
