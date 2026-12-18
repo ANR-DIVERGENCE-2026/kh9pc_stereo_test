@@ -43,7 +43,7 @@ Conventions:
 
 ## Invariants
 
-- `entity_ids` are sorted forward first: ASP names the match file of an image pair after the order of the images, and the layout expects `<forward>__<aft>`.
+- `config.entity_ids`, read from `entity_id_file` (every image of `images_dir` if unset), are sorted forward first: ASP names the match file of an image pair after the order of the images, and the layout expects `<forward>__<aft>`.
 - An entity id is pass (`entity_id[:-4]`, mission and operation number) + camera letter (`entity_id[-4]`, `F` forward or `A` aft) + frame. A pair id is `pair_<pass>_<left>-<right>`, e.g. `pair_D3C1216-200533_F014-A015`; a strip id is `strip_<pass>_<first frame>-<last frame>`, e.g. `strip_D3C1216-200533_014-016`. The runs `sub16` and `sub8` on `/mnt/summer` predate these names (`D3C1216-200533F014_A015`) and are archives.
 - A strip holds the scenes of one pass (the configuration rejects several) that belong to a stereo pair, linked by overlaps over `match_min_overlap`: missing scenes can split a pass into several strips.
 - `config.pairs` lists every pair of intersecting footprints, unfiltered and sorted by pair id, with the image that comes first in `entity_ids` on the left (forward first) and its overlap in percent of the left footprint. It is computed from the footprints, so it is known before step 0, which writes it to `00_init/pairs.geojson` for inspection only. Steps filter it: stereo pairs (`config.pair_images`) are forward/aft over `pair_min_overlap` (40 %); the step 3 overlap list keeps the pairs over `bundle_adjust.match_min_overlap` (20 %); the refine overlap list follows the stereo pairs. `--pair` takes a pair id or an index in `config.pair_images`, the order `kh9pc pairs` prints.

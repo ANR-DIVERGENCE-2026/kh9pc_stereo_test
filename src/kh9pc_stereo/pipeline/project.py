@@ -10,7 +10,7 @@ import numpy as np
 from kh9pc_stereo.files import atomic_output, skip_existing
 from kh9pc_stereo.pipeline.config import PipelineConfig
 from kh9pc_stereo.pipeline.toml_writer import model_to_toml
-from kh9pc_stereo.scenes import find_strips, read_footprints, strip_id
+from kh9pc_stereo.scenes import find_strips, read_entity_ids, read_footprints, strip_id
 
 logger = logging.getLogger(__name__)
 
@@ -25,10 +25,10 @@ def create_project(project_file: str | Path, overwrite: bool = False) -> None:
         return
     required = ["output_dir", "images_dir", "scenes_metadata_file", "ref_dem_file", "unstable_mask_file"]
     # None is written as a commented-out key, for what a project may leave unset
-    template = PipelineConfig.model_construct(**dict.fromkeys(required, ""), entity_ids=None, ortho_file=None)
+    template = PipelineConfig.model_construct(**dict.fromkeys(required, ""), entity_id_file=None, ortho_file=None)
     header = (
         "Project configuration, written by kh9pc create. Fill in the empty paths, then run kh9pc prepare-stereo on this "
-        "file. entity_ids restricts the scenes considered (all those of scenes_metadata_file by default); without "
+        "file. entity_id_file restricts the scenes considered (all those of scenes_metadata_file by default); without "
         "ortho_file, each strip expects its own esri_ortho.tif in its directory."
     )
     with atomic_output(project_file) as tmp:
@@ -39,7 +39,7 @@ def create_project(project_file: str | Path, overwrite: bool = False) -> None:
 def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
     """Group the scenes of a project into strips, list them, and write a configuration per strip.
 
-    The project configuration is a strip configuration without its scenes: `entity_ids` is optional and restricts
+    The project configuration is a strip configuration without its scenes: `entity_id_file` is optional and restricts
     the scenes considered (all those of `scenes_metadata_file` by default), and `output_dir` is the project directory.
     Each strip gets the directory `<output_dir>/<strip_id>`, with a `strip.toml` holding every setting, commented:
     those of the project and the defaults, with the scenes and output directory of the strip, and `ortho_file` in
@@ -52,9 +52,10 @@ def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
     """
     with open(project_file, "rb") as file:
         project = tomllib.load(file)
-    candidates = project.pop("entity_ids", None)
-    # Validated with placeholders for what each strip sets, to catch errors before writing anything
-    settings = PipelineConfig.model_validate({"ortho_file": "unset", **project, "entity_ids": []})
+    candidate_file = project.pop("entity_id_file", None)
+    candidates = None if candidate_file is None else read_entity_ids(candidate_file)
+    # Validated with a placeholder for what each strip sets, to catch errors before writing anything
+    settings = PipelineConfig.model_validate({"ortho_file": "unset", **project})
 
     footprints = read_footprints(settings.scenes_metadata_file, candidates)
     has_image = np.array([(settings.images_dir / f"{e}.tif").exists() for e in footprints.index])
@@ -65,8 +66,17 @@ def prepare_strips(project_file: str | Path, overwrite: bool = False) -> None:
         config_file = strip_dir / "strip.toml"
         if skip_existing(config_file, overwrite):
             continue
+        entity_id_file = strip_dir / "entity_ids.txt"
+        # Before the validation, which needs the file to exist
+        with atomic_output(entity_id_file) as tmp:
+            tmp.write_text("".join(f"{e}\n" for e in ids))
         strip = PipelineConfig.model_validate(
-            {"ortho_file": strip_dir / "esri_ortho.tif", **project, "output_dir": strip_dir, "entity_ids": ids}
+            {
+                "ortho_file": strip_dir / "esri_ortho.tif",
+                **project,
+                "output_dir": strip_dir,
+                "entity_id_file": entity_id_file,
+            }
         )
         header = f"{strip_id(ids)} of {Path(project_file).resolve()}, written by kh9pc prepare-stereo"
         with atomic_output(config_file) as tmp:

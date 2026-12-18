@@ -40,7 +40,7 @@ The current recipe needs ASP 3.8 (development build of 2 December 2026 or later)
 
 ## Reference pipeline
 
-A configuration is not versioned in this repository: keep it in the output directory it describes, as `<output_dir>/strip.toml`. `kh9pc create <strip.toml>` writes one to fill in (add its `entity_ids`).
+A configuration is not versioned in this repository: keep it in the output directory it describes, as `<output_dir>/strip.toml`. `kh9pc create <strip.toml>` writes one to fill in (add its `entity_id_file`, a text file with one entity id per line, or leave it out to process every image of `images_dir`).
 
 ```bash
 kh9pc stereo -c <output_dir>/strip.toml          # all steps
@@ -110,7 +110,7 @@ The resources of each command go to `resources.jsonl` beside `commands.sh`, one 
 
 ### Projects of several strips
 
-A project configuration is a strip configuration without `entity_ids` (or with the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (kept there as `project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own, either with its `strip.toml` or with the project configuration and `-s`/`--strip`, given the strip id or its index in the `strips` layer of `strips.gpkg` (both read `strip.toml`). `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
+A project configuration is a strip configuration without `entity_id_file` (or with a text file of the scenes to consider; all those of `scenes_metadata_file` by default), whose `output_dir` is the project directory (kept there as `project.toml`). `kh9pc prepare-stereo` groups the scenes that have an image in `images_dir` into strips and writes a configuration per strip, then each strip is run on its own, either with its `strip.toml` or with the project configuration and `-s`/`--strip`, given the strip id or its index in the `strips` layer of `strips.gpkg` (both read `strip.toml`). `kh9pc create <project.toml>` writes such a file with every default setting and the input paths left empty:
 
 ```bash
 kh9pc create <output_dir>/project.toml                  # then fill in the paths

@@ -41,6 +41,12 @@ def strip_id(entity_ids: Sequence[str]) -> str:
     return f"strip_{pass_id(entity_ids[0])}_{min(frames)}-{max(frames)}"
 
 
+def read_entity_ids(entity_id_file: str | Path) -> list[str]:
+    """Read the entity ids of a text file with one per line, ignoring blank lines and `#` comments."""
+    lines = (line.strip() for line in Path(entity_id_file).read_text().splitlines())
+    return [line for line in lines if line and not line.startswith("#")]
+
+
 def read_footprints(metadata_file: str | Path, entity_ids: Sequence[str] | None = None) -> gpd.GeoDataFrame:
     """Read the footprints of some scenes.
 

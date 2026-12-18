@@ -18,6 +18,7 @@ from kh9pc_stereo.scenes import (
     camera_letter,
     find_overlapping_pairs,
     pass_id,
+    read_entity_ids,
     read_footprints,
     sort_forward_first,
     stereo_pairs,
@@ -113,8 +114,9 @@ class PipelineConfig(_Section):
     output_dir: Path
     images_dir: DirectoryPath
     scenes_metadata_file: FilePath
-    entity_ids: list[str]
-    """Scenes of one pass (see scenes.find_strips)"""
+    entity_id_file: FilePath | None = None
+    """Text file with the entity ids of the scenes of one pass, one per line (see scenes.find_strips); all the
+    images of `images_dir` if not given"""
     ref_dem_file: FilePath
     unstable_mask_file: FilePath
     ortho_file: Path
@@ -159,15 +161,6 @@ class PipelineConfig(_Section):
             raise ValueError("path left empty")
         return path
 
-    @field_validator("entity_ids")
-    @classmethod
-    def _one_pass_forward_first(cls, entity_ids: list[str]) -> list[str]:
-        """Check that the images come from one pass, and sort the forward ones first."""
-        if len(passes := {pass_id(e) for e in entity_ids}) > 1:
-            raise ValueError(f"one strip per configuration, but the images come from {', '.join(sorted(passes))}")
-        # ASP names the match file of an image pair after the order of the images it was given
-        return sort_forward_first(entity_ids)
-
     @property
     def gsd(self) -> float:
         """Ground sample distance of the downsampled images (m)."""
@@ -183,6 +176,18 @@ class PipelineConfig(_Section):
     def dem_res(self) -> float:
         """Resolution of the reference and output DEMs (m)."""
         return self.dem_res_factor * self.gsd
+
+    @cached_property
+    def entity_ids(self) -> list[str]:
+        """Scenes of the strip, forward ones first, read lazily so that a project can leave them unset."""
+        if self.entity_id_file is None:
+            entity_ids = [image.stem for image in self.images_dir.glob("*.tif")]
+        else:
+            entity_ids = read_entity_ids(self.entity_id_file)
+        if len(passes := {pass_id(e) for e in entity_ids}) > 1:
+            raise ValueError(f"one strip per configuration, but the images come from {', '.join(sorted(passes))}")
+        # ASP names the match file of an image pair after the order of the images it was given
+        return sort_forward_first(entity_ids)
 
     @cached_property
     def footprints(self) -> gpd.GeoDataFrame:
